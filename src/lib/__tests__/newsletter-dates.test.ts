@@ -18,44 +18,44 @@ function runTests(): boolean {
     check(
       'wednesday morning targets the same-week thursday',
       nextSendDate(new Date('2026-10-28T16:00:00Z')).toISOString(),
-      '2026-10-29T19:00:00.000Z'
+      '2026-10-29T17:00:00.000Z'
     ) && allTestsPassed;
   allTestsPassed =
     check(
-      'thursday 11:30 PT is under an hour away, so next week',
-      nextSendDate(new Date('2026-10-29T18:30:00Z')).toISOString(),
-      '2026-11-05T20:00:00.000Z'
+      'thursday 9:30 PT is under an hour away, so next week',
+      nextSendDate(new Date('2026-10-29T16:30:00Z')).toISOString(),
+      '2026-11-05T18:00:00.000Z'
     ) && allTestsPassed;
   allTestsPassed =
     check(
-      'thursday 10:59 PT still targets today',
-      nextSendDate(new Date('2026-10-29T17:59:00Z')).toISOString(),
-      '2026-10-29T19:00:00.000Z'
+      'thursday 8:59 PT still targets today',
+      nextSendDate(new Date('2026-10-29T15:59:00Z')).toISOString(),
+      '2026-10-29T17:00:00.000Z'
     ) && allTestsPassed;
   allTestsPassed =
     check(
-      'after DST ends, noon PT is 20:00Z',
+      'after DST ends, 10am PT is 18:00Z',
       nextSendDate(new Date('2026-11-02T18:00:00Z')).toISOString(),
-      '2026-11-05T20:00:00.000Z'
+      '2026-11-05T18:00:00.000Z'
     ) && allTestsPassed;
   allTestsPassed =
     check(
       'send date key is the pacific date',
-      sendDateKey(new Date('2026-10-29T19:00:00Z')),
+      sendDateKey(new Date('2026-10-29T17:00:00Z')),
       '2026-10-29'
     ) && allTestsPassed;
   allTestsPassed =
-    check('issue windows', issueWindows(new Date('2026-10-29T19:00:00Z')), {
+    check('issue windows', issueWindows(new Date('2026-10-29T17:00:00Z')), {
       thisWeek: { start: '2026-10-29', end: '2026-11-05' },
       planAhead: { start: '2026-11-12', end: '2026-12-10' },
     }) && allTestsPassed;
 
   allTestsPassed =
     check(
-      'send-day events count only from noon',
+      'send-day events count only from 10am',
       [
-        startsAfterSend({ start_date: '2026-12-03', start_time: '11:00:00' }, '2026-12-03'),
-        startsAfterSend({ start_date: '2026-12-03', start_time: '12:00:00' }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-03', start_time: '09:00:00' }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-03', start_time: '10:00:00' }, '2026-12-03'),
         startsAfterSend({ start_date: '2026-12-03', start_time: '19:00:00' }, '2026-12-03'),
         startsAfterSend({ start_date: '2026-12-03', start_time: null }, '2026-12-03'),
         startsAfterSend({ start_date: '2026-12-04', start_time: '09:00:00' }, '2026-12-03'),
