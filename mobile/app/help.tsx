@@ -133,6 +133,7 @@ export default function HelpScreen() {
           <Bullet text="Subscribe to the Dertown calendar — all events appear automatically in your phone's Calendar app" />
           <Bullet text="Subscribe to a single event series to follow just that recurring event" />
           <Bullet text="Opt in to push notifications for community announcements" />
+          <Bullet text="Sign up for This Week in Der Town, our Thursday email of the week's events (on the News tab)" />
           <Bullet text="Share individual events with friends" />
         </Section>
 

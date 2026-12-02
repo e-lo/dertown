@@ -1,4 +1,10 @@
-import { fetchEvents, fetchEventById, fetchAnnouncements, registerPushToken } from '../../lib/api';
+import {
+  fetchEvents,
+  fetchEventById,
+  fetchAnnouncements,
+  registerPushToken,
+  subscribeToNewsletter,
+} from '../../lib/api';
 
 const MOCK_EVENT = {
   id: '1',
@@ -194,6 +200,50 @@ describe('registerPushToken', () => {
     (global.fetch as jest.Mock).mockResolvedValueOnce({ ok: false, status: 400 });
     await expect(registerPushToken('bad-token', 'android')).rejects.toThrow(
       'Failed to register push token: 400'
+    );
+  });
+});
+
+describe('subscribeToNewsletter', () => {
+  it('posts email and elapsed_ms as JSON and resolves with the server message', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ message: 'Check your inbox for a confirmation link.' }),
+    });
+
+    const message = await subscribeToNewsletter('me@example.com', 5000);
+
+    const [url, init] = (global.fetch as jest.Mock).mock.calls[0];
+    expect(url).toContain('/api/newsletter/subscribe');
+    expect(init.method).toBe('POST');
+    expect(init.headers['Content-Type']).toBe('application/json');
+    expect(JSON.parse(init.body)).toEqual({ email: 'me@example.com', elapsed_ms: 5000 });
+    expect(message).toBe('Check your inbox for a confirmation link.');
+  });
+
+  it('rejects with the server error message', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: 'Please enter a valid email address.' }),
+    });
+
+    await expect(subscribeToNewsletter('nope', 5000)).rejects.toThrow(
+      'Please enter a valid email address.'
+    );
+  });
+
+  it('falls back to a generic error when the body is not JSON', async () => {
+    (global.fetch as jest.Mock).mockResolvedValueOnce({
+      ok: false,
+      status: 502,
+      json: async () => {
+        throw new Error('not json');
+      },
+    });
+
+    await expect(subscribeToNewsletter('me@example.com', 5000)).rejects.toThrow(
+      'Something went wrong. Please try again.'
     );
   });
 });

@@ -128,3 +128,22 @@ export async function registerPushToken(
     throw new Error(`Failed to register push token: ${response.status}`);
   }
 }
+
+/**
+ * Start a newsletter signup (double opt-in, same endpoint as the website's
+ * footer form). Resolves with the message to show; rejects with the server's
+ * error message. `elapsedMs` is how long the form was open — the endpoint
+ * rejects instant submits as bots.
+ */
+export async function subscribeToNewsletter(email: string, elapsedMs: number): Promise<string> {
+  const response = await fetch(`${BASE_URL}/api/newsletter/subscribe`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email, elapsed_ms: elapsedMs }),
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(data.error ?? 'Something went wrong. Please try again.');
+  }
+  return data.message ?? 'Check your inbox for a confirmation link.';
+}
