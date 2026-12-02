@@ -106,7 +106,7 @@ npm run newsletter:fetch                         # pull next week's events → n
 npm run newsletter:render -- <date>              # newsletters/<date>.json → .html / .txt preview
 npm run newsletter -- test-send <date> <email>   # send a [TEST] copy
 npm run newsletter -- verify <date>              # re-check events haven't changed
-npm run newsletter -- schedule <date> --approved # schedule the broadcast for Thursday noon PT
+npm run newsletter -- schedule <date> --approved # schedule the broadcast for Thursday 10am PT (--hour <0-23> to override)
 npm run newsletter -- status <date>
 npm run newsletter -- cancel <date>              # only while still scheduled
 ```

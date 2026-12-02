@@ -6,7 +6,7 @@
  *   npm run newsletter -- create-segment
  *   npm run newsletter -- test-send <sendDate> <to>
  *   npm run newsletter -- verify <sendDate>
- *   npm run newsletter -- schedule <sendDate> --approved [--send-now]
+ *   npm run newsletter -- schedule <sendDate> --approved [--send-now | --hour <0-23>]
  *   npm run newsletter -- status <sendDate>
  *   npm run newsletter -- cancel <sendDate>
  *
@@ -180,6 +180,17 @@ async function verify(args: ParsedArgs, sendDate: string): Promise<number> {
   return 0;
 }
 
+/** `--hour` overrides the usual 10am send (Pacific); events are still picked from 10am. */
+function sendHour(args: ParsedArgs): number | undefined {
+  const value = args.options.get('hour');
+  if (value === undefined) return undefined;
+  const hour = Number(value);
+  if (!Number.isInteger(hour) || hour < 0 || hour > 23) {
+    throw new CliError(`--hour must be a whole hour from 0 to 23, got ${value}`);
+  }
+  return hour;
+}
+
 async function schedule(args: ParsedArgs, sendDate: string): Promise<number> {
   if (!args.flags.has('approved')) {
     throw new CliError(
@@ -195,10 +206,10 @@ async function schedule(args: ParsedArgs, sendDate: string): Promise<number> {
   }
 
   const sendNow = args.flags.has('send-now');
-  const sendAt = sendInstantForKey(sendDate);
+  const sendAt = sendInstantForKey(sendDate, sendHour(args));
   if (!sendNow && sendAt.getTime() - Date.now() < MIN_LEAD_MS) {
     throw new CliError(
-      `Thursday noon (${pacific(sendAt.toISOString())}) is less than an hour away or past. ` +
+      `The send time (${pacific(sendAt.toISOString())}) is less than an hour away or past. ` +
         'Ask the editor: send now (--send-now) or re-draft for next week.'
     );
   }
@@ -280,7 +291,7 @@ async function cancel(args: ParsedArgs, sendDate: string): Promise<number> {
 }
 
 main(async () => {
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseArgs(process.argv.slice(2), ['dir', 'send-date', 'hour']);
   const [command, dateArg] = args.positional;
   switch (command) {
     case 'check-setup':

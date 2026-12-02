@@ -6,7 +6,7 @@ description: Draft, revise, and schedule the weekly "This Week in Der Town" emai
 # This Week in Der Town
 
 You are helping the editor put together the weekly Der Town newsletter. It goes out
-**Thursday 12:00 Pacific** to confirmed subscribers via a Resend Broadcast. You draft;
+**Thursday 10:00 Pacific** to confirmed subscribers via a Resend Broadcast. You draft;
 the editor decides. **Nothing is scheduled or sent without the editor's explicit
 approval of this issue, in this session, in their own words.**
 
@@ -30,9 +30,9 @@ without Resend set up; you cannot test-send or schedule.
 
 ### 2. Fetch
 
-Run `npm run newsletter:fetch`. It targets the next Thursday noon Pacific that is at
+Run `npm run newsletter:fetch`. It targets the next Thursday 10am Pacific that is at
 least an hour away and writes `newsletters/<sendDate>.source.json`. "This week" runs
-from the send day (events from noon on) through the next Thursday. Give the editor a
+from the send day (events from 10am on) through the next Thursday. Give the editor a
 few-line summary: the send date, how many events this week and plan-ahead, standouts,
 anything that looks off (duplicates, missing images on likely features).
 
@@ -138,7 +138,7 @@ npm run newsletter -- schedule <sendDate> --approved
 - It first re-checks every picked event. If anything was cancelled or changed, it
   stops (exit 2) and lists the changes: show them, fix the JSON, re-render, re-preview,
   and ask for approval again.
-- If Thursday noon is under an hour away or past, it refuses. Ask the editor: send now
+- If Thursday 10am is under an hour away or past, it refuses. Ask the editor: send now
   (`--send-now`, together with `--approved`) or re-draft for next week
   (`newsletter:fetch -- --send-date <next Thursday>`). Never choose for them.
 - If it says the issue is already scheduled, tell the editor; to replace it,

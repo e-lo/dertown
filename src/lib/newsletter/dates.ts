@@ -8,7 +8,7 @@
 export const NEWSLETTER_TIME_ZONE = 'America/Los_Angeles';
 
 const SEND_WEEKDAY = 4; // Thursday
-const SEND_HOUR = 12;
+const SEND_HOUR = 10;
 const MIN_LEAD_MS = 60 * 60 * 1000;
 const PLAN_AHEAD_START_DAYS = 14;
 const PLAN_AHEAD_END_DAYS = 42;
@@ -64,7 +64,7 @@ function pacificInstant(date: string, hour: number): Date {
   return new Date(guess.getTime() - offsetMs);
 }
 
-/** The next Thursday 12:00 Pacific that is at least one hour after `now`. */
+/** The next Thursday 10:00 Pacific that is at least one hour after `now`. */
 export function nextSendDate(now: Date): Date {
   const today = pacificWallClock(now).date;
   const daysUntilThursday = (SEND_WEEKDAY - weekdayOf(today) + 7) % 7;
@@ -82,9 +82,9 @@ export function sendDateKey(send: Date): string {
   return pacificWallClock(send).date;
 }
 
-/** The send instant for a `YYYY-MM-DD` send-date key. */
-export function sendInstantForKey(key: string): Date {
-  return pacificInstant(key, SEND_HOUR);
+/** The send instant for a `YYYY-MM-DD` send-date key, at `hour`:00 Pacific. */
+export function sendInstantForKey(key: string, hour: number = SEND_HOUR): Date {
+  return pacificInstant(key, hour);
 }
 
 export interface DateWindow {
@@ -108,7 +108,7 @@ export function issueWindows(send: Date): { thisWeek: DateWindow; planAhead: Dat
 }
 
 /**
- * False for send-day events that start before the send (noon): readers can't
+ * False for send-day events that start before the send (10am): readers can't
  * go to them anymore. All-day and later events on the send day stay.
  */
 export function startsAfterSend(
