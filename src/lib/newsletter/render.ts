@@ -6,16 +6,16 @@
  * escapeHtml, including URLs in attributes.
  */
 import { readableTextOn } from '../color-contrast';
-import {
-  CATEGORY_SLOTS,
-  COLORS,
-  getSeasonForMonth,
-  SEASON_PALETTES,
-  type PaletteSlot,
-} from '../config';
-import { getCategoryBadgeVariant } from '../event-utils';
+import { COLORS, getSeasonForMonth, SEASON_PALETTES } from '../config';
 import { imageCdnUrl } from '../image';
-import type { IssueEntry, IssueEvent, IssueSection, NewsletterIssue, SnowReport } from './types';
+import {
+  issueEntries,
+  type IssueEntry,
+  type IssueEvent,
+  type IssueSection,
+  type NewsletterIssue,
+  type SnowReport,
+} from './types';
 
 export const NEWSLETTER_NAME = 'This Week in Der Town';
 const UNSUBSCRIBE_PLACEHOLDER = '{{{RESEND_UNSUBSCRIBE_URL}}}';
@@ -131,7 +131,6 @@ interface EmailTheme {
   highlight: string;
   muted: string;
   rule: string;
-  colors: Record<PaletteSlot, string>;
 }
 
 function themeFor(sendDate: string): EmailTheme {
@@ -144,16 +143,7 @@ function themeFor(sendDate: string): EmailTheme {
     highlight: colors.highlight,
     muted: COLORS.muted,
     rule: COLORS.border,
-    colors,
   };
-}
-
-/** A tag pill in the same color the site gives that event category. */
-function tagChip(tag: string | null, theme: EmailTheme): string {
-  if (!tag) return '';
-  const slot = CATEGORY_SLOTS[getCategoryBadgeVariant(tag)] ?? 'hero';
-  const background = theme.colors[slot];
-  return `<span style="display:inline-block;padding:2px 8px;border-radius:999px;background:${background};color:${readableTextOn(background)};font-family:${FONT};font-size:11px;font-weight:600;line-height:1.5;vertical-align:middle;">${escapeHtml(tag)}</span>`;
 }
 
 function sectionHeading(title: string, theme: EmailTheme): string {
@@ -161,8 +151,7 @@ function sectionHeading(title: string, theme: EmailTheme): string {
 }
 
 function metaLine(event: IssueEvent, theme: EmailTheme): string {
-  const chip = tagChip(event.tag, theme);
-  return `<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${theme.muted};">${escapeHtml(whenWhere(event))}${chip ? ` &nbsp;${chip}` : ''}</p>`;
+  return `<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${theme.muted};">${escapeHtml(whenWhere(event))}</p>`;
 }
 
 function featuredCard(entry: IssueEntry, siteUrl: string, theme: EmailTheme): string {
@@ -199,33 +188,66 @@ function dayHeadingRow(date: string, theme: EmailTheme): string {
   return `<tr><td style="padding:14px 24px 2px;font-family:${FONT};font-size:15px;font-weight:700;color:${theme.ink};border-top:1px solid ${theme.rule};">${escapeHtml(dayHeading(date))}</td></tr>`;
 }
 
-function paragraphs(text: string): string[] {
-  return text
-    .split(/\n\s*\n/)
-    .map((p) => p.trim())
-    .filter(Boolean);
+const LINK = /\[([^\]]+)\]\(([^)\s]+)\)/g;
+
+type LinkResolver = (target: string) => string;
+
+/** Resolves `event:<id>` to that event's page and passes http(s) URLs through. */
+function linkResolver(issue: NewsletterIssue, siteUrl: string): LinkResolver {
+  const events = new Map(issueEntries(issue).map((e) => [e.event.id, e.event]));
+  return (target) => {
+    if (target.startsWith('event:')) {
+      const event = events.get(target.slice('event:'.length));
+      if (!event) throw new Error(`Link to an event that isn't in this issue: ${target}`);
+      return eventUrl(event, siteUrl);
+    }
+    if (/^https?:\/\//.test(target)) return target;
+    throw new Error(`Links must be event:<id> or http(s): ${target}`);
+  };
 }
 
-function snowReportRow(report: SnowReport, theme: EmailTheme): string {
-  const body = paragraphs(report.body)
+/** Escaped HTML for text with `[label](target)` links. */
+function richHtml(text: string, resolve: LinkResolver, linkColor: string): string {
+  let html = '';
+  let last = 0;
+  for (const match of text.matchAll(LINK)) {
+    const [whole, label, target] = match;
+    html += escapeHtml(text.slice(last, match.index));
+    html += `<a href="${escapeHtml(resolve(target))}" style="color:${linkColor};">${escapeHtml(label)}</a>`;
+    last = match.index + whole.length;
+  }
+  return html + escapeHtml(text.slice(last));
+}
+
+/** Plain text for text with links: "label (url)". */
+function richText(text: string, resolve: LinkResolver): string {
+  return text.replace(LINK, (_, label: string, target: string) => `${label} (${resolve(target)})`);
+}
+
+function snowReportRows(report: SnowReport, theme: EmailTheme): string {
+  const lines = report.lines
     .map(
-      (p) =>
-        `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${escapeHtml(p)}</p>`
+      (
+        line
+      ) => `<tr><td style="padding:4px 24px;font-family:${FONT};font-size:15px;line-height:1.5;color:${theme.ink};">
+<span style="font-size:18px;">${escapeHtml(line.icon)}</span>&nbsp; <strong>${escapeHtml(line.label)}:</strong> ${escapeHtml(line.summary)}
+</td></tr>`
     )
     .join('\n');
-  return `<tr><td style="padding:20px 24px 0;">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${theme.page};border-left:4px solid ${theme.highlight};border-radius:8px;">
-<tr><td style="padding:14px 16px;">
-<p style="margin:0;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${theme.hero};">${escapeHtml(report.title)}</p>
-${body}
-</td></tr>
-</table>
-</td></tr>`;
+  const note = report.note
+    ? `<tr><td style="padding:6px 24px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.muted};">${escapeHtml(report.note)}</td></tr>`
+    : '';
+  return [sectionHeading(report.title, theme), lines, note].filter(Boolean).join('\n');
 }
 
-function sectionRows(section: IssueSection, siteUrl: string, theme: EmailTheme): string {
+function sectionRows(
+  section: IssueSection,
+  siteUrl: string,
+  theme: EmailTheme,
+  resolve: LinkResolver
+): string {
   const intro = section.intro
-    ? `<tr><td style="padding:0 24px 4px;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${escapeHtml(section.intro)}</td></tr>`
+    ? `<tr><td style="padding:0 24px 4px;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${richHtml(section.intro, resolve, theme.hero)}</td></tr>`
     : '';
   return [
     sectionHeading(section.title, theme),
@@ -256,6 +278,7 @@ function announcementRows(issue: NewsletterIssue, theme: EmailTheme): string {
 export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string }): string {
   const { siteUrl } = opts;
   const theme = themeFor(issue.sendDate);
+  const resolve = linkResolver(issue, siteUrl);
   const featured = issue.featured.map((e) => featuredCard(e, siteUrl, theme)).join('\n');
   const thisWeek = groupByDay(issue.thisWeek)
     .map(
@@ -267,7 +290,7 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
   const planAhead = issue.planAhead.map((e) => compactRow(e, siteUrl, theme, true)).join('\n');
   const sections = (issue.sections ?? [])
     .filter((s) => s.featured || s.entries.length)
-    .map((s) => sectionRows(s, siteUrl, theme))
+    .map((s) => sectionRows(s, siteUrl, theme, resolve))
     .join('\n');
   const thisWeekTitle = issue.sections?.length ? 'Also this week' : 'This week';
 
@@ -287,8 +310,8 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
 <p style="margin:0;font-family:${FONT};font-size:24px;font-weight:800;color:${theme.heroText};"><a href="${escapeHtml(siteUrl)}" style="color:${theme.heroText};text-decoration:none;">${escapeHtml(NEWSLETTER_NAME)}</a></p>
 <p style="margin:4px 0 0;font-family:${FONT};font-size:14px;color:${theme.heroText};opacity:0.85;">${escapeHtml(issueDateLabel(issue.sendDate))}</p>
 </td></tr>
-<tr><td style="padding:20px 24px 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${theme.ink};">${escapeHtml(issue.intro)}</td></tr>
-${issue.snowReport ? snowReportRow(issue.snowReport, theme) : ''}
+<tr><td style="padding:20px 24px 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${theme.ink};">${richHtml(issue.intro, resolve, theme.hero)}</td></tr>
+${issue.snowReport ? snowReportRows(issue.snowReport, theme) : ''}
 ${issue.featured.length ? sectionHeading('Featured', theme) + featured : ''}
 ${sections}
 ${issue.thisWeek.length ? sectionHeading(thisWeekTitle, theme) + thisWeek : ''}
@@ -324,13 +347,21 @@ function textEntry(entry: IssueEntry, siteUrl: string, withBlurb: boolean): stri
 
 export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: string }): string {
   const { siteUrl } = opts;
+  const resolve = linkResolver(issue, siteUrl);
   const sections: string[] = [
     `${NEWSLETTER_NAME} — ${issueDateLabel(issue.sendDate)}`,
-    issue.intro,
+    richText(issue.intro, resolve),
   ];
   if (issue.snowReport) {
+    const { title, lines, note } = issue.snowReport;
     sections.push(
-      `${issue.snowReport.title.toUpperCase()}\n\n${paragraphs(issue.snowReport.body).join('\n\n')}`
+      [
+        title.toUpperCase(),
+        lines.map((l) => `${l.icon} ${l.label}: ${l.summary}`).join('\n'),
+        note ?? null,
+      ]
+        .filter(Boolean)
+        .join('\n\n')
     );
   }
   if (issue.featured.length) {

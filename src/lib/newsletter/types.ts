@@ -52,15 +52,24 @@ export interface NewsletterAnnouncement {
  */
 export interface IssueSection {
   title: string;
+  /** Opening sentence; links work as in the issue intro. */
   intro?: string;
   featured?: IssueEntry;
   entries: IssueEntry[];
 }
 
-/** Weather and ski-area notes (Dec–Mar). Blank lines in `body` separate paragraphs. */
+/** One line of the snow report, e.g. { icon: '🏔️', label: 'Stevens Pass', summary: '…' }. */
+export interface SnowReportLine {
+  icon: string;
+  label: string;
+  summary: string;
+}
+
+/** Weather and ski-area notes (Dec–Mar): a quick line each for town and the pass. */
 export interface SnowReport {
   title: string;
-  body: string;
+  lines: SnowReportLine[];
+  note?: string;
 }
 
 /** The draft the skill writes to `newsletters/<sendDate>.json`. */
@@ -68,6 +77,7 @@ export interface NewsletterIssue {
   sendDate: string;
   subject: string;
   previewText: string;
+  /** May link to events in the issue with `[text](event:<id>)`, or out with `[text](https://…)`. */
   intro: string;
   snowReport?: SnowReport;
   featured: IssueEntry[];

@@ -63,7 +63,15 @@ const sparseIssue: NewsletterIssue = {
 
 const sectionedIssue: NewsletterIssue = {
   ...issue,
-  snowReport: { title: 'Snow report', body: 'Praying for snow.\n\nStevens: 3–7" Tuesday.' },
+  intro: 'Catch [the lighting](event:evt-h1) or [read more](https://example.com/a?b=1&c=2).',
+  snowReport: {
+    title: 'Snow report',
+    lines: [
+      { icon: '🏘️', label: 'In town', summary: 'Dry & sunny.' },
+      { icon: '🏔️', label: 'Stevens Pass', summary: '3–7" Tuesday.' },
+    ],
+    note: 'Keep up the snow dances.',
+  },
   sections: [
     {
       title: 'Holiday Highlights',
@@ -174,21 +182,9 @@ function runTests(): boolean {
   );
   allTestsPassed =
     check(
-      'sports tag chip uses the season sports color with readable text',
-      taggedHtml.includes('background:#6a010f;color:#ffffff'),
-      true
-    ) && allTestsPassed;
-  allTestsPassed =
-    check(
-      'arts & culture tag maps to the hero slot',
-      taggedHtml.includes('background:#2b4a33;color:#ffffff;'),
-      true
-    ) && allTestsPassed;
-  allTestsPassed =
-    check(
-      'tag chip shows the tag name escaped',
-      taggedHtml.includes('>Arts &amp; Culture<'),
-      true
+      'no event-type tag chips',
+      taggedHtml.includes('>Sports<') || taggedHtml.includes('Arts &amp; Culture'),
+      false
     ) && allTestsPassed;
 
   const text = renderNewsletterText(issue, opts);
@@ -261,10 +257,33 @@ function runTests(): boolean {
     allTestsPassed;
   allTestsPassed =
     check(
-      'snow report paragraphs',
-      (sectioned.match(/Praying for snow\.|Stevens: 3–7&quot; Tuesday\./g) ?? []).length,
-      2
+      'snow report lines have icon, label and summary',
+      [
+        '🏘️',
+        '<strong>In town:</strong> Dry &amp; sunny.',
+        '<strong>Stevens Pass:</strong> 3–7&quot; Tuesday.',
+        'Keep up the snow dances.',
+      ].every((t) => sectioned.includes(t)),
+      true
     ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'intro links to events and out, escaped',
+      sectioned.includes('href="https://dertown.org/events/evt-h1"') &&
+        sectioned.includes('>the lighting</a>') &&
+        sectioned.includes('href="https://example.com/a?b=1&amp;c=2"') &&
+        !sectioned.includes('[the lighting]'),
+      true
+    ) && allTestsPassed;
+  let unknownLinkThrows = false;
+  try {
+    renderNewsletter({ ...sectionedIssue, intro: 'See [this](event:nope).' }, opts);
+  } catch {
+    unknownLinkThrows = true;
+  }
+  allTestsPassed =
+    check('link to an event not in the issue fails loudly', unknownLinkThrows, true) &&
+    allTestsPassed;
   allTestsPassed =
     check(
       'section blurbs shown',
