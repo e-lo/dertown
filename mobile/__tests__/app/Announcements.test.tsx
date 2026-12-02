@@ -5,6 +5,7 @@ import { fetchAnnouncements } from '../../lib/api';
 
 jest.mock('../../lib/api', () => ({
   fetchAnnouncements: jest.fn(),
+  subscribeToNewsletter: jest.fn(),
 }));
 
 // The screen reads/writes a module-level cache (lib/cache keeps an in-memory
@@ -59,6 +60,7 @@ describe('AnnouncementsScreen', () => {
     await waitFor(() => expect(getByText('Road Closure on Main St')).toBeTruthy());
     expect(getByText('Main Street will be closed Saturday for the Autumn Leaf Festival.')).toBeTruthy();
     expect(getByText('Park Closure')).toBeTruthy();
+    expect(getByText('This Week in Der Town')).toBeTruthy();
   });
 
   it('shows empty state when no announcements', async () => {
@@ -66,6 +68,7 @@ describe('AnnouncementsScreen', () => {
     const { getByText } = render(<AnnouncementsScreen />);
     await waitFor(() => expect(getByText('No announcements')).toBeTruthy());
     expect(getByText('Check back soon for updates from Leavenworth')).toBeTruthy();
+    expect(getByText('This Week in Der Town')).toBeTruthy();
   });
 
   it('shows error state on fetch failure', async () => {

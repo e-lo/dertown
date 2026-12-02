@@ -5,6 +5,8 @@
 // Usage: npm run update:production -- "Short description of the change"
 //        npm run update:preview -- "..."
 const { spawnSync } = require('child_process');
+const fs = require('fs');
+const path = require('path');
 
 const CHANNELS = ['production', 'preview'];
 const [channel, message] = process.argv.slice(2);
@@ -13,8 +15,22 @@ if (!CHANNELS.includes(channel) || !message) {
   console.error(`Usage: node scripts/publish-update.js <${CHANNELS.join('|')}> "<message>"`);
   process.exit(1);
 }
+// Read only SENTRY_AUTH_TOKEN from the repo's .env.local: loading the whole
+// file would leak local EXPO_PUBLIC_* values (e.g. a localhost API URL) into
+// the published bundle.
+function tokenFromEnvLocal() {
+  const envPath = path.join(__dirname, '..', '..', '.env.local');
+  if (!fs.existsSync(envPath)) return undefined;
+  const line = fs
+    .readFileSync(envPath, 'utf8')
+    .split('\n')
+    .find((l) => l.startsWith('SENTRY_AUTH_TOKEN='));
+  return line?.slice('SENTRY_AUTH_TOKEN='.length).trim().replace(/^["']|["']$/g, '') || undefined;
+}
+
+process.env.SENTRY_AUTH_TOKEN ||= tokenFromEnvLocal();
 if (!process.env.SENTRY_AUTH_TOKEN) {
-  console.error('SENTRY_AUTH_TOKEN is not set. It is needed to upload source maps to Sentry.');
+  console.error('SENTRY_AUTH_TOKEN is not set (in your shell or the repo .env.local). It is needed to upload source maps to Sentry.');
   console.error('Create one at sentry.io > Organization Settings > Auth Tokens, then `export SENTRY_AUTH_TOKEN=...`.');
   process.exit(1);
 }

@@ -14,6 +14,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { LoadingView, ErrorView, EmptyView } from '../../components/ScreenStates';
 import { AppHeader } from '../../components/AppHeader';
 import { Icon } from '../../components/Icon';
+import { NewsletterSignup } from '../../components/NewsletterSignup';
 import { THEME, MAX_CONTENT_WIDTH } from '../../lib/theme';
 import { APP_CONFIG } from '../../lib/app-config';
 import { fetchAnnouncements } from '../../lib/api';
@@ -177,6 +178,7 @@ export default function AnnouncementsScreen() {
             title="No announcements"
             subtitle={`Check back soon for updates from ${APP_CONFIG.townName}`}
           />
+          <NewsletterSignup />
           <SubmitBanner />
         </>
       )}
@@ -189,6 +191,8 @@ export default function AnnouncementsScreen() {
           style={styles.list}
           refreshing={refreshing}
           onRefresh={() => doFetch({ pullToRefresh: true })}
+          keyboardShouldPersistTaps="handled"
+          ListHeaderComponent={<NewsletterSignup />}
           ListFooterComponent={<SubmitBanner />}
         />
       )}
