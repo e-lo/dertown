@@ -2,7 +2,7 @@
   "expo": {
     "name": "Dertown",
     "slug": "dertown",
-    "version": "1.0.2",
+    "version": "1.0.3",
     "scheme": "dertown",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -15,7 +15,7 @@
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.dertown.app",
-      "buildNumber": "4",
+      "buildNumber": "6",
       "infoPlist": {
         "NSCalendarsUsageDescription": "Dertown adds events you choose directly to your Calendar.",
         "NSUserNotificationsUsageDescription": "Receive announcements and updates about events in Dertown.",
@@ -25,7 +25,7 @@
     },
     "android": {
       "package": "com.dertown.app",
-      "versionCode": 7,
+      "versionCode": 9,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4740cb"
