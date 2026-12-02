@@ -87,7 +87,9 @@ const sectionedIssue: NewsletterIssue = {
   ],
 };
 
-const countImgTags = (html: string) => (html.match(/<img\b/gi) ?? []).length;
+/** Event photos only: the logo and calendar icons are fixed /email/ assets. */
+const countImgTags = (html: string) =>
+  (html.match(/<img\b[^>]*>/gi) ?? []).filter((tag) => !tag.includes('/email/')).length;
 
 function runTests(): boolean {
   console.log('🧪 Testing newsletter rendering\n');
@@ -235,6 +237,21 @@ function runTests(): boolean {
   allTestsPassed =
     check('confirm email follows the season', winterConfirm.html !== summerConfirm.html, true) &&
     allTestsPassed;
+
+  allTestsPassed =
+    check(
+      'header shows the logo',
+      html.includes('src="https://dertown.org/email/logo-white.png"') &&
+        html.includes('alt="Der Town"'),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'every event has an add-to-calendar link to its .ics, with a tooltip',
+      (html.match(/\/ical\/" title="Add to your calendar"/g) ?? []).length === 4 &&
+        html.includes('href="https://dertown.org/api/events/evt-1/ical/"'),
+      true
+    ) && allTestsPassed;
 
   const sectioned = renderNewsletter(sectionedIssue, opts);
   allTestsPassed =

@@ -102,8 +102,17 @@ function blurbFor(entry: IssueEntry): string | null {
  * Link to the first listed occurrence: a collapsed series' `id` is its parent,
  * which is usually excluded from the public calendar and has no public page.
  */
+function firstOccurrenceId(event: IssueEvent): string {
+  return event.occurrenceIds[0] ?? event.id;
+}
+
 function eventUrl(event: IssueEvent, siteUrl: string): string {
-  return `${siteUrl}/events/${encodeURIComponent(event.occurrenceIds[0] ?? event.id)}`;
+  return `${siteUrl}/events/${encodeURIComponent(firstOccurrenceId(event))}`;
+}
+
+/** The same .ics download as the event page's "Apple iCal" option. */
+function calendarUrl(event: IssueEvent, siteUrl: string): string {
+  return `${siteUrl}/api/events/${encodeURIComponent(firstOccurrenceId(event))}/ical/`;
 }
 
 function whenWhere(event: IssueEvent): string {
@@ -150,8 +159,15 @@ function sectionHeading(title: string, theme: EmailTheme): string {
   return `<tr><td style="padding:28px 24px 8px;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${theme.hero};">${escapeHtml(title)}</td></tr>`;
 }
 
-function metaLine(event: IssueEvent, theme: EmailTheme): string {
-  return `<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${theme.muted};">${escapeHtml(whenWhere(event))}</p>`;
+const ADD_TO_CALENDAR = 'Add to your calendar';
+
+/** The site's event_available icon, linking to the event's .ics. PNG: email clients drop SVG. */
+function calendarLink(event: IssueEvent, siteUrl: string): string {
+  return `<a href="${escapeHtml(calendarUrl(event, siteUrl))}" title="${ADD_TO_CALENDAR}" style="text-decoration:none;"><img src="${escapeHtml(siteUrl)}/email/add-to-calendar.png" width="18" height="18" alt="${ADD_TO_CALENDAR}" title="${ADD_TO_CALENDAR}" style="display:inline-block;width:18px;height:18px;border:0;vertical-align:-4px;"></a>`;
+}
+
+function metaLine(event: IssueEvent, siteUrl: string, theme: EmailTheme): string {
+  return `<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.6;color:${theme.muted};">${escapeHtml(whenWhere(event))} &nbsp;${calendarLink(event, siteUrl)}</p>`;
 }
 
 function featuredCard(entry: IssueEntry, siteUrl: string, theme: EmailTheme): string {
@@ -164,7 +180,7 @@ function featuredCard(entry: IssueEntry, siteUrl: string, theme: EmailTheme): st
   return `<tr><td style="padding:12px 24px 16px;">
 ${image}
 <p style="margin:${image ? '12px' : '0'} 0 2px;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:700;"><a href="${url}" style="color:${theme.ink};text-decoration:none;">${escapeHtml(event.title)}</a></p>
-${metaLine(event, theme)}
+${metaLine(event, siteUrl, theme)}
 ${blurb ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${theme.ink};">${escapeHtml(blurb)}</p>` : ''}
 </td></tr>`;
 }
@@ -179,7 +195,7 @@ function compactRow(
   const blurb = withBlurb ? blurbFor(entry) : null;
   return `<tr><td style="padding:6px 24px;">
 <p style="margin:0;font-family:${FONT};font-size:16px;line-height:1.4;font-weight:600;"><a href="${escapeHtml(eventUrl(event, siteUrl))}" style="color:${theme.hero};text-decoration:none;">${escapeHtml(event.title)}</a></p>
-${metaLine(event, theme)}
+${metaLine(event, siteUrl, theme)}
 ${blurb ? `<p style="margin:4px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.ink};">${escapeHtml(blurb)}</p>` : ''}
 </td></tr>`;
 }
@@ -307,7 +323,7 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
 <tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:${CARD};border-radius:12px;">
 <tr><td style="padding:24px 24px 18px;background:${theme.hero};border-radius:12px 12px 0 0;border-bottom:6px solid ${theme.highlight};">
-<p style="margin:0;font-family:${FONT};font-size:24px;font-weight:800;color:${theme.heroText};"><a href="${escapeHtml(siteUrl)}" style="color:${theme.heroText};text-decoration:none;">${escapeHtml(NEWSLETTER_NAME)}</a></p>
+<p style="margin:0;font-family:${FONT};font-size:24px;font-weight:800;color:${theme.heroText};"><a href="${escapeHtml(siteUrl)}" style="color:${theme.heroText};text-decoration:none;"><img src="${escapeHtml(siteUrl)}/email/logo-white.png" width="49" height="26" alt="Der Town" style="display:inline-block;width:49px;height:26px;border:0;vertical-align:-3px;margin-right:10px;">${escapeHtml(NEWSLETTER_NAME)}</a></p>
 <p style="margin:4px 0 0;font-family:${FONT};font-size:14px;color:${theme.heroText};opacity:0.85;">${escapeHtml(issueDateLabel(issue.sendDate))}</p>
 </td></tr>
 <tr><td style="padding:20px 24px 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${theme.ink};">${richHtml(issue.intro, resolve, theme.hero)}</td></tr>
