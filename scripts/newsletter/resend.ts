@@ -21,7 +21,7 @@ import {
   renderNewsletter,
   renderNewsletterText,
 } from '../../src/lib/newsletter/render';
-import type { NewsletterIssue } from '../../src/lib/newsletter/types';
+import { issueEntries } from '../../src/lib/newsletter/types';
 import {
   broadcastName,
   CliError,
@@ -67,9 +67,7 @@ function unwrap<T>(result: { data: T | null; error: { message: string } | null }
   return result.data;
 }
 
-function allEntries(issue: NewsletterIssue) {
-  return [...issue.featured, ...issue.thisWeek, ...issue.planAhead];
-}
+const allEntries = issueEntries;
 
 // ---------------------------------------------------------------------------
 

@@ -1,5 +1,5 @@
 import { renderConfirmEmail, renderNewsletter, renderNewsletterText } from '../newsletter/render';
-import type { IssueEvent, NewsletterIssue } from '../newsletter/types';
+import { issueEntries, type IssueEvent, type NewsletterIssue } from '../newsletter/types';
 
 function check(name: string, actual: unknown, expected: unknown): boolean {
   const pass = JSON.stringify(actual) === JSON.stringify(expected);
@@ -61,7 +61,35 @@ const sparseIssue: NewsletterIssue = {
   planAhead: [{ event: sparse }],
 };
 
-const countImgTags = (html: string) => (html.match(/<img\b/gi) ?? []).length;
+const sectionedIssue: NewsletterIssue = {
+  ...issue,
+  intro: 'Catch [the lighting](event:evt-h1) or [read more](https://example.com/a?b=1&c=2).',
+  snowReport: {
+    title: 'Snow report',
+    lines: [
+      { icon: '🏘️', label: 'In town', summary: 'Dry & sunny.' },
+      { icon: '🏔️', label: 'Stevens Pass', summary: '3–7" Tuesday.' },
+    ],
+    note: 'Keep up the snow dances.',
+  },
+  sections: [
+    {
+      title: 'Holiday Highlights',
+      intro: 'Tis the season.',
+      featured: { event: event({ id: 'evt-h1', title: 'Tree Lighting' }), blurb: 'Lights on.' },
+      entries: [{ event: event({ id: 'evt-h2', title: 'Carols' }), blurb: 'Sing along.' }],
+    },
+    {
+      title: 'For the Kids',
+      entries: [{ event: event({ id: 'evt-k1', title: 'LEGO Club', description: 'Snippet K1.' }) }],
+    },
+    { title: 'Cheer on the Kodiaks', entries: [] },
+  ],
+};
+
+/** Event photos only: the logo and calendar icons are fixed /email/ assets. */
+const countImgTags = (html: string) =>
+  (html.match(/<img\b[^>]*>/gi) ?? []).filter((tag) => !tag.includes('/email/')).length;
 
 function runTests(): boolean {
   console.log('🧪 Testing newsletter rendering\n');
@@ -156,21 +184,9 @@ function runTests(): boolean {
   );
   allTestsPassed =
     check(
-      'sports tag chip uses the season sports color with readable text',
-      taggedHtml.includes('background:#6a010f;color:#ffffff'),
-      true
-    ) && allTestsPassed;
-  allTestsPassed =
-    check(
-      'arts & culture tag maps to the hero slot',
-      taggedHtml.includes('background:#2b4a33;color:#ffffff;'),
-      true
-    ) && allTestsPassed;
-  allTestsPassed =
-    check(
-      'tag chip shows the tag name escaped',
-      taggedHtml.includes('>Arts &amp; Culture<'),
-      true
+      'no event-type tag chips',
+      taggedHtml.includes('>Sports<') || taggedHtml.includes('Arts &amp; Culture'),
+      false
     ) && allTestsPassed;
 
   const text = renderNewsletterText(issue, opts);
@@ -221,6 +237,104 @@ function runTests(): boolean {
   allTestsPassed =
     check('confirm email follows the season', winterConfirm.html !== summerConfirm.html, true) &&
     allTestsPassed;
+
+  allTestsPassed =
+    check(
+      'header shows the logo',
+      html.includes('src="https://dertown.org/email/logo-white.png"') &&
+        html.includes('alt="Der Town"'),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'every event has an add-to-calendar link to its .ics, with a tooltip',
+      (html.match(/\/ical\/" title="Add to your calendar"/g) ?? []).length === 4 &&
+        html.includes('href="https://dertown.org/api/events/evt-1/ical/"'),
+      true
+    ) && allTestsPassed;
+
+  const sectioned = renderNewsletter(sectionedIssue, opts);
+  allTestsPassed =
+    check(
+      'sections render in order',
+      [
+        'SNOW REPORT',
+        'Featured',
+        'Holiday Highlights',
+        'For the Kids',
+        'Also this week',
+        'Plan ahead',
+      ]
+        .map((t) => sectioned.toLowerCase().indexOf(t.toLowerCase()))
+        .every((i, n, all) => i > 0 && (n === 0 || i > all[n - 1])),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check('empty section is left out', sectioned.includes('Cheer on the Kodiaks'), false) &&
+    allTestsPassed;
+  allTestsPassed =
+    check(
+      'snow report lines have icon, label and summary',
+      [
+        '🏘️',
+        '<strong>In town:</strong> Dry &amp; sunny.',
+        '<strong>Stevens Pass:</strong> 3–7&quot; Tuesday.',
+        'Keep up the snow dances.',
+      ].every((t) => sectioned.includes(t)),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'intro links to events and out, escaped',
+      sectioned.includes('href="https://dertown.org/events/evt-h1"') &&
+        sectioned.includes('>the lighting</a>') &&
+        sectioned.includes('href="https://example.com/a?b=1&amp;c=2"') &&
+        !sectioned.includes('[the lighting]'),
+      true
+    ) && allTestsPassed;
+  let unknownLinkThrows = false;
+  try {
+    renderNewsletter({ ...sectionedIssue, intro: 'See [this](event:nope).' }, opts);
+  } catch {
+    unknownLinkThrows = true;
+  }
+  allTestsPassed =
+    check('link to an event not in the issue fails loudly', unknownLinkThrows, true) &&
+    allTestsPassed;
+  allTestsPassed =
+    check(
+      'section blurbs shown',
+      ['Lights on.', 'Sing along.', 'Tis the season.'].every((b) => sectioned.includes(b)),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check('without sections the list is "This week"', html.includes('Also this week'), false) &&
+    allTestsPassed;
+  allTestsPassed =
+    check(
+      'section rows without a blurb skip the description snippet',
+      sectioned.includes('Snippet K1.'),
+      false
+    ) && allTestsPassed;
+  const sectionedText = renderNewsletterText(sectionedIssue, opts);
+  allTestsPassed =
+    check(
+      'text has snow report, sections and "Also this week"',
+      [
+        'SNOW REPORT',
+        'HOLIDAY HIGHLIGHTS',
+        'Tree Lighting',
+        'FOR THE KIDS',
+        'ALSO THIS WEEK',
+      ].every((t) => sectionedText.includes(t)) && !sectionedText.includes('CHEER ON THE KODIAKS'),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'issueEntries includes section events for the pre-send check',
+      issueEntries(sectionedIssue).map((e) => e.event.id),
+      ['evt-1', 'evt-h1', 'evt-h2', 'evt-k1', 'evt-2', 'evt-3', 'evt-4']
+    ) && allTestsPassed;
 
   return allTestsPassed;
 }
