@@ -1,4 +1,4 @@
-import { issueWindows, nextSendDate, sendDateKey } from '../newsletter/dates';
+import { issueWindows, nextSendDate, sendDateKey, startsAfterSend } from '../newsletter/dates';
 
 function check(name: string, actual: unknown, expected: unknown): boolean {
   const pass = JSON.stringify(actual) === JSON.stringify(expected);
@@ -46,9 +46,22 @@ function runTests(): boolean {
     ) && allTestsPassed;
   allTestsPassed =
     check('issue windows', issueWindows(new Date('2026-10-29T19:00:00Z')), {
-      thisWeek: { start: '2026-10-30', end: '2026-11-05' },
+      thisWeek: { start: '2026-10-29', end: '2026-11-05' },
       planAhead: { start: '2026-11-12', end: '2026-12-10' },
     }) && allTestsPassed;
+
+  allTestsPassed =
+    check(
+      'send-day events count only from noon',
+      [
+        startsAfterSend({ start_date: '2026-12-03', start_time: '11:00:00' }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-03', start_time: '12:00:00' }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-03', start_time: '19:00:00' }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-03', start_time: null }, '2026-12-03'),
+        startsAfterSend({ start_date: '2026-12-04', start_time: '09:00:00' }, '2026-12-03'),
+      ],
+      [false, true, true, true, true]
+    ) && allTestsPassed;
 
   return allTestsPassed;
 }

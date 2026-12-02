@@ -46,14 +46,43 @@ export interface NewsletterAnnouncement {
   url?: string;
 }
 
+/**
+ * A themed group of this week's events, e.g. "For the Kids" or a seasonal
+ * "Holiday Highlights" with one event called out at the top.
+ */
+export interface IssueSection {
+  title: string;
+  intro?: string;
+  featured?: IssueEntry;
+  entries: IssueEntry[];
+}
+
+/** Weather and ski-area notes (Dec–Mar). Blank lines in `body` separate paragraphs. */
+export interface SnowReport {
+  title: string;
+  body: string;
+}
+
 /** The draft the skill writes to `newsletters/<sendDate>.json`. */
 export interface NewsletterIssue {
   sendDate: string;
   subject: string;
   previewText: string;
   intro: string;
+  snowReport?: SnowReport;
   featured: IssueEntry[];
+  sections?: IssueSection[];
+  /** Events not placed in a section; shown day by day ("Also this week" when there are sections). */
   thisWeek: IssueEntry[];
   planAhead: IssueEntry[];
   announcements?: NewsletterAnnouncement[];
+}
+
+/** Every event entry in an issue, in reading order. */
+export function issueEntries(issue: NewsletterIssue): IssueEntry[] {
+  const sectionEntries = (issue.sections ?? []).flatMap((s) => [
+    ...(s.featured ? [s.featured] : []),
+    ...s.entries,
+  ]);
+  return [...issue.featured, ...sectionEntries, ...issue.thisWeek, ...issue.planAhead];
 }

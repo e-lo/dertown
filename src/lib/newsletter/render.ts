@@ -15,7 +15,7 @@ import {
 } from '../config';
 import { getCategoryBadgeVariant } from '../event-utils';
 import { imageCdnUrl } from '../image';
-import type { IssueEntry, IssueEvent, NewsletterIssue } from './types';
+import type { IssueEntry, IssueEvent, IssueSection, NewsletterIssue, SnowReport } from './types';
 
 export const NEWSLETTER_NAME = 'This Week in Der Town';
 const UNSUBSCRIBE_PLACEHOLDER = '{{{RESEND_UNSUBSCRIBE_URL}}}';
@@ -199,6 +199,45 @@ function dayHeadingRow(date: string, theme: EmailTheme): string {
   return `<tr><td style="padding:14px 24px 2px;font-family:${FONT};font-size:15px;font-weight:700;color:${theme.ink};border-top:1px solid ${theme.rule};">${escapeHtml(dayHeading(date))}</td></tr>`;
 }
 
+function paragraphs(text: string): string[] {
+  return text
+    .split(/\n\s*\n/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+}
+
+function snowReportRow(report: SnowReport, theme: EmailTheme): string {
+  const body = paragraphs(report.body)
+    .map(
+      (p) =>
+        `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${escapeHtml(p)}</p>`
+    )
+    .join('\n');
+  return `<tr><td style="padding:20px 24px 0;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:${theme.page};border-left:4px solid ${theme.highlight};border-radius:8px;">
+<tr><td style="padding:14px 16px;">
+<p style="margin:0;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${theme.hero};">${escapeHtml(report.title)}</p>
+${body}
+</td></tr>
+</table>
+</td></tr>`;
+}
+
+function sectionRows(section: IssueSection, siteUrl: string, theme: EmailTheme): string {
+  const intro = section.intro
+    ? `<tr><td style="padding:0 24px 4px;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${escapeHtml(section.intro)}</td></tr>`
+    : '';
+  return [
+    sectionHeading(section.title, theme),
+    intro,
+    section.featured ? featuredCard(section.featured, siteUrl, theme) : '',
+    // Only a written blurb: a description snippet would just repeat a game's title.
+    ...section.entries.map((e) => compactRow(e, siteUrl, theme, Boolean(e.blurb?.trim()))),
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
 function announcementRows(issue: NewsletterIssue, theme: EmailTheme): string {
   if (!issue.announcements?.length) return '';
   return (
@@ -226,6 +265,11 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
     )
     .join('\n');
   const planAhead = issue.planAhead.map((e) => compactRow(e, siteUrl, theme, true)).join('\n');
+  const sections = (issue.sections ?? [])
+    .filter((s) => s.featured || s.entries.length)
+    .map((s) => sectionRows(s, siteUrl, theme))
+    .join('\n');
+  const thisWeekTitle = issue.sections?.length ? 'Also this week' : 'This week';
 
   return `<!DOCTYPE html>
 <html lang="en">
@@ -244,8 +288,10 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
 <p style="margin:4px 0 0;font-family:${FONT};font-size:14px;color:${theme.heroText};opacity:0.85;">${escapeHtml(issueDateLabel(issue.sendDate))}</p>
 </td></tr>
 <tr><td style="padding:20px 24px 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${theme.ink};">${escapeHtml(issue.intro)}</td></tr>
+${issue.snowReport ? snowReportRow(issue.snowReport, theme) : ''}
 ${issue.featured.length ? sectionHeading('Featured', theme) + featured : ''}
-${issue.thisWeek.length ? sectionHeading('This week', theme) + thisWeek : ''}
+${sections}
+${issue.thisWeek.length ? sectionHeading(thisWeekTitle, theme) + thisWeek : ''}
 ${issue.planAhead.length ? sectionHeading('Plan ahead', theme) + planAhead : ''}
 ${announcementRows(issue, theme)}
 <tr><td style="padding:28px 24px;font-family:${FONT};font-size:13px;line-height:1.6;color:${theme.muted};border-top:1px solid ${theme.rule};">
@@ -282,9 +328,26 @@ export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: st
     `${NEWSLETTER_NAME} — ${issueDateLabel(issue.sendDate)}`,
     issue.intro,
   ];
+  if (issue.snowReport) {
+    sections.push(
+      `${issue.snowReport.title.toUpperCase()}\n\n${paragraphs(issue.snowReport.body).join('\n\n')}`
+    );
+  }
   if (issue.featured.length) {
     sections.push(
       `FEATURED\n\n${issue.featured.map((e) => textEntry(e, siteUrl, true)).join('\n\n')}`
+    );
+  }
+  for (const section of issue.sections ?? []) {
+    const entries = [
+      ...(section.featured ? [textEntry(section.featured, siteUrl, true)] : []),
+      ...section.entries.map((e) => textEntry(e, siteUrl, Boolean(e.blurb?.trim()))),
+    ];
+    if (!entries.length) continue;
+    sections.push(
+      [section.title.toUpperCase(), section.intro ?? null, entries.join('\n\n')]
+        .filter(Boolean)
+        .join('\n\n')
     );
   }
   if (issue.thisWeek.length) {
@@ -292,7 +355,8 @@ export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: st
       ([date, entries]) =>
         `${dayHeading(date)}\n${entries.map((e) => textEntry(e, siteUrl, false)).join('\n')}`
     );
-    sections.push(`THIS WEEK\n\n${days.join('\n\n')}`);
+    const title = issue.sections?.length ? 'ALSO THIS WEEK' : 'THIS WEEK';
+    sections.push(`${title}\n\n${days.join('\n\n')}`);
   }
   if (issue.planAhead.length) {
     sections.push(

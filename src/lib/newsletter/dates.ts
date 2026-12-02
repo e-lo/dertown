@@ -92,14 +92,29 @@ export interface DateWindow {
   end: string;
 }
 
-/** "This week" is the Friday after the send through the next Thursday; "plan ahead" is 2–6 weeks out. */
+/**
+ * "This week" is the send day through the next Thursday (send-day events only
+ * from the send time on; see startsAfterSend); "plan ahead" is 2–6 weeks out.
+ */
 export function issueWindows(send: Date): { thisWeek: DateWindow; planAhead: DateWindow } {
   const key = sendDateKey(send);
   return {
-    thisWeek: { start: addDays(key, 1), end: addDays(key, 7) },
+    thisWeek: { start: key, end: addDays(key, 7) },
     planAhead: {
       start: addDays(key, PLAN_AHEAD_START_DAYS),
       end: addDays(key, PLAN_AHEAD_END_DAYS),
     },
   };
+}
+
+/**
+ * False for send-day events that start before the send (noon): readers can't
+ * go to them anymore. All-day and later events on the send day stay.
+ */
+export function startsAfterSend(
+  row: { start_date: string; start_time: string | null },
+  sendDate: string
+): boolean {
+  if (row.start_date !== sendDate || !row.start_time) return true;
+  return Number(row.start_time.slice(0, 2)) >= SEND_HOUR;
 }

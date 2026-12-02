@@ -1,5 +1,5 @@
 import { renderConfirmEmail, renderNewsletter, renderNewsletterText } from '../newsletter/render';
-import type { IssueEvent, NewsletterIssue } from '../newsletter/types';
+import { issueEntries, type IssueEvent, type NewsletterIssue } from '../newsletter/types';
 
 function check(name: string, actual: unknown, expected: unknown): boolean {
   const pass = JSON.stringify(actual) === JSON.stringify(expected);
@@ -59,6 +59,24 @@ const sparseIssue: NewsletterIssue = {
   featured: [{ event: sparse }],
   thisWeek: [{ event: sparse }],
   planAhead: [{ event: sparse }],
+};
+
+const sectionedIssue: NewsletterIssue = {
+  ...issue,
+  snowReport: { title: 'Snow report', body: 'Praying for snow.\n\nStevens: 3–7" Tuesday.' },
+  sections: [
+    {
+      title: 'Holiday Highlights',
+      intro: 'Tis the season.',
+      featured: { event: event({ id: 'evt-h1', title: 'Tree Lighting' }), blurb: 'Lights on.' },
+      entries: [{ event: event({ id: 'evt-h2', title: 'Carols' }), blurb: 'Sing along.' }],
+    },
+    {
+      title: 'For the Kids',
+      entries: [{ event: event({ id: 'evt-k1', title: 'LEGO Club', description: 'Snippet K1.' }) }],
+    },
+    { title: 'Cheer on the Kodiaks', entries: [] },
+  ],
 };
 
 const countImgTags = (html: string) => (html.match(/<img\b/gi) ?? []).length;
@@ -221,6 +239,66 @@ function runTests(): boolean {
   allTestsPassed =
     check('confirm email follows the season', winterConfirm.html !== summerConfirm.html, true) &&
     allTestsPassed;
+
+  const sectioned = renderNewsletter(sectionedIssue, opts);
+  allTestsPassed =
+    check(
+      'sections render in order',
+      [
+        'SNOW REPORT',
+        'Featured',
+        'Holiday Highlights',
+        'For the Kids',
+        'Also this week',
+        'Plan ahead',
+      ]
+        .map((t) => sectioned.toLowerCase().indexOf(t.toLowerCase()))
+        .every((i, n, all) => i > 0 && (n === 0 || i > all[n - 1])),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check('empty section is left out', sectioned.includes('Cheer on the Kodiaks'), false) &&
+    allTestsPassed;
+  allTestsPassed =
+    check(
+      'snow report paragraphs',
+      (sectioned.match(/Praying for snow\.|Stevens: 3–7&quot; Tuesday\./g) ?? []).length,
+      2
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'section blurbs shown',
+      ['Lights on.', 'Sing along.', 'Tis the season.'].every((b) => sectioned.includes(b)),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check('without sections the list is "This week"', html.includes('Also this week'), false) &&
+    allTestsPassed;
+  allTestsPassed =
+    check(
+      'section rows without a blurb skip the description snippet',
+      sectioned.includes('Snippet K1.'),
+      false
+    ) && allTestsPassed;
+  const sectionedText = renderNewsletterText(sectionedIssue, opts);
+  allTestsPassed =
+    check(
+      'text has snow report, sections and "Also this week"',
+      [
+        'SNOW REPORT',
+        'HOLIDAY HIGHLIGHTS',
+        'Tree Lighting',
+        'FOR THE KIDS',
+        'ALSO THIS WEEK',
+      ].every((t) => sectionedText.includes(t)) && !sectionedText.includes('CHEER ON THE KODIAKS'),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check(
+      'issueEntries includes section events for the pre-send check',
+      issueEntries(sectionedIssue).map((e) => e.event.id),
+      ['evt-1', 'evt-h1', 'evt-h2', 'evt-k1', 'evt-2', 'evt-3', 'evt-4']
+    ) && allTestsPassed;
 
   return allTestsPassed;
 }

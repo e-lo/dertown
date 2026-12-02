@@ -10,6 +10,7 @@ import {
   nextSendDate,
   sendDateKey,
   sendInstantForKey,
+  startsAfterSend,
 } from '../../src/lib/newsletter/dates';
 import { selectIssueEvents } from '../../src/lib/newsletter/select-events';
 import type { IssueEvent } from '../../src/lib/newsletter/types';
@@ -43,7 +44,9 @@ main(async () => {
   const windows = issueWindows(sendAt);
 
   const db = publicClient();
-  const rows = await fetchEventsBetween(db, windows.thisWeek.start, windows.planAhead.end);
+  const rows = (await fetchEventsBetween(db, windows.thisWeek.start, windows.planAhead.end)).filter(
+    (row) => startsAfterSend(row, sendDate)
+  );
   const occurrences: Record<string, OccurrenceSnapshot> = Object.fromEntries(
     rows.map((r) => [
       r.id,
