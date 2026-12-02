@@ -96,6 +96,12 @@ depends on them.
 - When an event repeats later (another date of the same class or show), say so in its
   blurb: "Can't make it? There's another one Sat, Jan 9."
 
+- `emoji` (on any entry, including "Also this week"): one or two emoji shown before
+  the title to keep things lively — 🐻‍❄️🏊 polar plunge, 👧❄️ women's ski films,
+  🧙🎻 Magical Strings, 🎹🎄 Charlie Brown Christmas, 👑 Día de los Reyes, 🪕 ukulele
+  circle, 🏀 / 🤼 Kodiak games, 🎬 films, 📚 book clubs, 🧱 LEGO. Pick ones that match
+  the event; skip it rather than force one.
+
 Each event appears once: in `featured`, a section, or `thisWeek`.
 
 **Never invent facts.** Blurbs come only from the event's title, description, and

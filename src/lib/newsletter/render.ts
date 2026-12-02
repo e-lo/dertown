@@ -94,6 +94,12 @@ function plainSnippet(description: string | null): string | null {
   return `${cut.slice(0, cut.lastIndexOf(' ') > 0 ? cut.lastIndexOf(' ') : SNIPPET_LENGTH)}…`;
 }
 
+/** The title as shown, with the entry's emoji in front. */
+function displayTitle(entry: IssueEntry): string {
+  const emoji = entry.emoji?.trim();
+  return emoji ? `${emoji} ${entry.event.title}` : entry.event.title;
+}
+
 function blurbFor(entry: IssueEntry): string | null {
   return entry.blurb?.trim() || plainSnippet(entry.event.description);
 }
@@ -161,9 +167,9 @@ function sectionHeading(title: string, theme: EmailTheme): string {
 
 const ADD_TO_CALENDAR = 'Add to your calendar';
 
-/** The site's event_available icon, linking to the event's .ics. PNG: email clients drop SVG. */
+/** A calendar-with-plus icon linking to the event's .ics. PNG: email clients drop SVG. */
 function calendarLink(event: IssueEvent, siteUrl: string): string {
-  return `<a href="${escapeHtml(calendarUrl(event, siteUrl))}" title="${ADD_TO_CALENDAR}" style="text-decoration:none;"><img src="${escapeHtml(siteUrl)}/email/add-to-calendar.png" width="18" height="18" alt="${ADD_TO_CALENDAR}" title="${ADD_TO_CALENDAR}" style="display:inline-block;width:18px;height:18px;border:0;vertical-align:-4px;"></a>`;
+  return `<a href="${escapeHtml(calendarUrl(event, siteUrl))}" title="${ADD_TO_CALENDAR}" style="text-decoration:none;"><img src="${escapeHtml(siteUrl)}/email/calendar-plus.png" width="18" height="18" alt="${ADD_TO_CALENDAR}" title="${ADD_TO_CALENDAR}" style="display:inline-block;width:18px;height:18px;border:0;vertical-align:-4px;"></a>`;
 }
 
 function metaLine(event: IssueEvent, siteUrl: string, theme: EmailTheme): string {
@@ -179,7 +185,7 @@ function featuredCard(entry: IssueEntry, siteUrl: string, theme: EmailTheme): st
   const blurb = blurbFor(entry);
   return `<tr><td style="padding:12px 24px 16px;">
 ${image}
-<p style="margin:${image ? '12px' : '0'} 0 2px;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:700;"><a href="${url}" style="color:${theme.ink};text-decoration:none;">${escapeHtml(event.title)}</a></p>
+<p style="margin:${image ? '12px' : '0'} 0 2px;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:700;"><a href="${url}" style="color:${theme.ink};text-decoration:none;">${escapeHtml(displayTitle(entry))}</a></p>
 ${metaLine(event, siteUrl, theme)}
 ${blurb ? `<p style="margin:6px 0 0;font-family:${FONT};font-size:15px;line-height:1.5;color:${theme.ink};">${escapeHtml(blurb)}</p>` : ''}
 </td></tr>`;
@@ -194,7 +200,7 @@ function compactRow(
   const { event } = entry;
   const blurb = withBlurb ? blurbFor(entry) : null;
   return `<tr><td style="padding:6px 24px;">
-<p style="margin:0;font-family:${FONT};font-size:16px;line-height:1.4;font-weight:600;"><a href="${escapeHtml(eventUrl(event, siteUrl))}" style="color:${theme.hero};text-decoration:none;">${escapeHtml(event.title)}</a></p>
+<p style="margin:0;font-family:${FONT};font-size:16px;line-height:1.4;font-weight:600;"><a href="${escapeHtml(eventUrl(event, siteUrl))}" style="color:${theme.hero};text-decoration:none;">${escapeHtml(displayTitle(entry))}</a></p>
 ${metaLine(event, siteUrl, theme)}
 ${blurb ? `<p style="margin:4px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.ink};">${escapeHtml(blurb)}</p>` : ''}
 </td></tr>`;
@@ -334,7 +340,7 @@ ${issue.thisWeek.length ? sectionHeading(thisWeekTitle, theme) + thisWeek : ''}
 ${issue.planAhead.length ? sectionHeading('Plan ahead', theme) + planAhead : ''}
 ${announcementRows(issue, theme)}
 <tr><td style="padding:28px 24px;font-family:${FONT};font-size:13px;line-height:1.6;color:${theme.muted};border-top:1px solid ${theme.rule};">
-<p style="margin:0 0 8px;">See every event at <a href="${escapeHtml(siteUrl)}" style="color:${theme.hero};">${escapeHtml(siteUrl.replace(/^https?:\/\//, ''))}</a>. Details change — please confirm with the organizer.</p>
+<p style="margin:0 0 8px;">See every event at <a href="${escapeHtml(siteUrl)}" style="color:${theme.hero};">Der Town</a>. Details change — please confirm with the organizer.</p>
 <p style="margin:0;">You're getting this because you subscribed at dertown.org. <a href="${UNSUBSCRIBE_PLACEHOLDER}" style="color:${theme.muted};">Unsubscribe</a></p>
 </td></tr>
 </table>
@@ -352,7 +358,7 @@ ${announcementRows(issue, theme)}
 function textEntry(entry: IssueEntry, siteUrl: string, withBlurb: boolean): string {
   const blurb = withBlurb ? blurbFor(entry) : null;
   return [
-    `* ${entry.event.title}`,
+    `* ${displayTitle(entry)}`,
     `  ${whenWhere(entry.event)}`,
     blurb ? `  ${blurb}` : null,
     `  ${eventUrl(entry.event, siteUrl)}`,
@@ -415,7 +421,7 @@ export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: st
       `ANNOUNCEMENTS\n\n${issue.announcements.map((a) => [`* ${a.title}`, `  ${a.body}`, a.url ? `  ${a.url}` : null].filter(Boolean).join('\n')).join('\n\n')}`
     );
   }
-  sections.push(`See every event at ${siteUrl}\nUnsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`);
+  sections.push(`See every event at Der Town: ${siteUrl}\nUnsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`);
   return `${sections.join('\n\n')}\n`;
 }
 

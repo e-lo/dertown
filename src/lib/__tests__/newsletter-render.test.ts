@@ -76,7 +76,11 @@ const sectionedIssue: NewsletterIssue = {
     {
       title: 'Holiday Highlights',
       intro: 'Tis the season.',
-      featured: { event: event({ id: 'evt-h1', title: 'Tree Lighting' }), blurb: 'Lights on.' },
+      featured: {
+        event: event({ id: 'evt-h1', title: 'Tree Lighting' }),
+        blurb: 'Lights on.',
+        emoji: '🎄',
+      },
       entries: [{ event: event({ id: 'evt-h2', title: 'Carols' }), blurb: 'Sing along.' }],
     },
     {
@@ -253,6 +257,18 @@ function runTests(): boolean {
       true
     ) && allTestsPassed;
 
+  allTestsPassed =
+    check(
+      'footer names Der Town, not the raw site URL',
+      html.includes(
+        'See every event at <a href="https://dertown.org" style="color:#2b4a33;">Der Town</a>'
+      ) || />See every event at <a href="https:\/\/dertown\.org"[^>]*>Der Town<\/a>/.test(html),
+      true
+    ) && allTestsPassed;
+  allTestsPassed =
+    check('calendar icon is the plus version', html.includes('/email/calendar-plus.png'), true) &&
+    allTestsPassed;
+
   const sectioned = renderNewsletter(sectionedIssue, opts);
   allTestsPassed =
     check(
@@ -316,6 +332,9 @@ function runTests(): boolean {
       sectioned.includes('Snippet K1.'),
       false
     ) && allTestsPassed;
+  allTestsPassed =
+    check('emoji goes before the title', sectioned.includes('>🎄 Tree Lighting</a>'), true) &&
+    allTestsPassed;
   const sectionedText = renderNewsletterText(sectionedIssue, opts);
   allTestsPassed =
     check(
@@ -323,7 +342,7 @@ function runTests(): boolean {
       [
         'SNOW REPORT',
         'HOLIDAY HIGHLIGHTS',
-        'Tree Lighting',
+        '* 🎄 Tree Lighting',
         'FOR THE KIDS',
         'ALSO THIS WEEK',
       ].every((t) => sectionedText.includes(t)) && !sectionedText.includes('CHEER ON THE KODIAKS'),

@@ -38,6 +38,8 @@ export interface IssueEvent {
 export interface IssueEntry {
   event: IssueEvent;
   blurb?: string;
+  /** Shown before the title, e.g. "🐻‍❄️🏊" for a polar plunge. */
+  emoji?: string;
 }
 
 export interface NewsletterAnnouncement {
