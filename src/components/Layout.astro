@@ -18,6 +18,7 @@ const {
   expirationTime,
   section,
   tags = [],
+  hideFooterSignup = false,
 } = Astro.props;
 
 // Ensure absolute URLs for images — optimise external event images for social cards
@@ -94,7 +95,7 @@ const season = getSeasonForMonth(new Date().getMonth() + 1);
       <main class="flex-1">
         <slot />
       </main>
-      <Footer />
+      <Footer hideSignup={hideFooterSignup} />
 <script src="https://unpkg.com/embla-carousel/embla-carousel.umd.js"></script>
     </div>
 
