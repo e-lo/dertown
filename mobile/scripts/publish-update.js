@@ -35,13 +35,22 @@ if (!process.env.SENTRY_AUTH_TOKEN) {
   process.exit(1);
 }
 
-function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit' });
+function run(command, args, env = process.env) {
+  const result = spawnSync(command, args, { stdio: 'inherit', env });
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
-// --environment pulls the EAS env vars for that environment (API base URL,
-// Mapbox token, Sentry DSN) so the bundle matches what a build would contain.
-run('npx', ['eas', 'update', '--channel', channel, '--environment', channel, '--message', message]);
+// `eas update` ignores the build profile's `env` in eas.json, which is where
+// EXPO_PUBLIC_API_BASE_URL lives; without it the app falls back to
+// http://localhost:4321. Apply the profile's env so updates match builds.
+const buildEnv = require('../eas.json').build[channel].env ?? {};
+
+// --environment pulls the EAS env vars with plain-text or sensitive visibility
+// (e.g. the Sentry DSN). Secret-visibility vars are NOT included.
+run(
+  'npx',
+  ['eas', 'update', '--channel', channel, '--environment', channel, '--message', message],
+  { ...process.env, ...buildEnv }
+);
 // eas update exports the bundle to dist/ by default.
 run('npx', ['sentry-expo-upload-sourcemaps', 'dist']);
