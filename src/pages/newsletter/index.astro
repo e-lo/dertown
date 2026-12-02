@@ -1,0 +1,25 @@
+---
+// Standalone signup page, meant to be linked from printed QR codes
+// (dertown.org/newsletter). Same double opt-in form as the site footer.
+export const prerender = false;
+import Layout from '../../components/Layout.astro';
+import NewsletterSignup from '../../components/NewsletterSignup.astro';
+import { setPublicCache } from '@/lib/cache';
+
+setPublicCache(Astro.response.headers);
+---
+
+<Layout
+  title="This Week in Der Town – Newsletter"
+  description="Get next week's Leavenworth events in your inbox every Thursday."
+  hideFooterSignup
+>
+  <div class="min-h-[60vh] flex items-center justify-center py-12 px-4">
+    <div class="bg-white rounded-lg shadow max-w-lg w-full p-8">
+      <NewsletterSignup variant="page" />
+      <p class="text-sm text-gray-500 text-center">
+        We'll email you a link to confirm. Unsubscribe any time.
+      </p>
+    </div>
+  </div>
+</Layout>

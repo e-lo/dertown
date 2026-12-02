@@ -1,11 +1,20 @@
 ---
 // Footer signup for "This Week in Der Town". Double opt-in: the endpoint only
 // emails a confirmation link; see src/pages/api/newsletter/subscribe.ts.
+// variant="page" is the standalone /newsletter page: the heading becomes its h1.
+const { variant = 'footer' } = Astro.props as { variant?: 'footer' | 'page' };
+const isPage = variant === 'page';
 ---
 
 <section class="w-full max-w-md mx-auto mb-4 text-center" aria-labelledby="newsletter-signup-heading">
-  <h2 id="newsletter-signup-heading" class="text-base font-semibold text-gray-900">This Week in Der Town</h2>
-  <p class="text-sm text-gray-500 mb-2">Next week's events in your inbox every Thursday.</p>
+  {
+    isPage ? (
+      <h1 id="newsletter-signup-heading" class="text-2xl font-bold text-gray-900 mb-2">This Week in Der Town</h1>
+    ) : (
+      <h2 id="newsletter-signup-heading" class="text-base font-semibold text-gray-900">This Week in Der Town</h2>
+    )
+  }
+  <p class={isPage ? 'text-base text-gray-700 mb-4' : 'text-sm text-gray-500 mb-2'}>Next week's events in your inbox every Thursday.</p>
   <form id="newsletter-signup" class="flex flex-col sm:flex-row gap-2" novalidate>
     <label for="newsletter-email" class="sr-only">Email address</label>
     <input
