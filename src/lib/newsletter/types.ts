@@ -1,3 +1,5 @@
+import type { PaletteSlot } from '../config';
+
 /** A `public_events` row plus the location name the fetch script joins in. */
 export interface NewsletterSourceEvent {
   id: string;
@@ -54,6 +56,8 @@ export interface NewsletterAnnouncement {
  */
 export interface IssueSection {
   title: string;
+  /** Seasonal palette color for the heading band, as the site colors categories. Default `hero`. */
+  color?: PaletteSlot;
   /** Opening sentence; links work as in the issue intro. */
   intro?: string;
   featured?: IssueEntry;
@@ -88,6 +92,8 @@ export interface NewsletterIssue {
   thisWeek: IssueEntry[];
   planAhead: IssueEntry[];
   announcements?: NewsletterAnnouncement[];
+  /** Volunteer and donation asks ("Opportunities to give back"); bodies may link like the intro. */
+  giveBack?: NewsletterAnnouncement[];
 }
 
 /** Every event entry in an issue, in reading order. */
