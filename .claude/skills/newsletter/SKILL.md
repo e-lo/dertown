@@ -34,7 +34,9 @@ Run `npm run newsletter:fetch`. It targets the next Thursday 10am Pacific that i
 least an hour away and writes `newsletters/<sendDate>.source.json`. "This week" runs
 from the send day (events from 10am on) through the next Thursday. Give the editor a
 few-line summary: the send date, how many events this week and plan-ahead, standouts,
-anything that looks off (duplicates, missing images on likely features).
+anything that looks off (duplicates, missing images on likely features). Then ask
+whether they have any volunteer or donation opportunities for "Opportunities to give
+back" this week.
 
 If the editor wants a different issue date, re-run with `-- --send-date YYYY-MM-DD`
 (a Thursday).
@@ -46,6 +48,12 @@ Write `newsletters/<sendDate>.json` as a `NewsletterIssue`
 never edit `id`, `occurrenceIds`, `whenLabel`, or `displayDate`; the pre-send check
 depends on them.
 
+The issue reads top to bottom as: intro → ❄️ Snow report (Dec–Mar) → Featured →
+the themed sections → Opportunities to give back → Also this week → Plan ahead →
+Announcements. Every heading renders as a full-width band in a seasonal palette color,
+so the bands alternate light and dark down the email; keep it that way when adding
+anything new.
+
 - `sendDate`: from the source file.
 - `subject`: ≤ 60 characters, specific to this week ("Halloween parade, pumpkins & a
   string quartet"), not generic.
@@ -54,7 +62,7 @@ depends on them.
   stacks. Link the events you mention: `[the Red Barn film](event:<id>)` (any event in
   the issue) or `[text](https://…)`. December–March: mention that we're all praying for
   snow (or celebrating it, once it comes).
-- `snowReport` (December–March only): `{ title: "Snow report", lines, note? }`. Two
+- `snowReport` (December–March only): `{ title: "❄️ Snow report", lines, note? }`. Two
   `lines`, each `{ icon, label, summary }` with a one-line tl;dr:
   `{ icon: "🏘️", label: "In town" }` and `{ icon: "🏔️", label: "Stevens Pass" }`. Keep
   summaries short and plain ("Rain and snow Thu, then dry and sunny through Mon").
@@ -72,7 +80,10 @@ depends on them.
   sentence or a `featured` event (or both).** Each entry gets a one-line `blurb`,
   except Kodiak games, which read fine as title, time and place (no blurb means none
   shown). Keep each section's `entries` in date order. Leave a section's `entries`
-  empty when nothing fits; it won't render.
+  empty when nothing fits; it won't render. Give each section the `color` (seasonal
+  palette slot) the site uses for its category, so the heading bands vary down the
+  email: Locals `outdoors`, Kids `accent`, Holiday `hero`, Kodiaks `sports`,
+  Engage `ink`.
   1. `"Hang out with Locals"` — social gatherings where you'll meet people from town:
      community storytime, movie nights, local film screenings, open mics. In the
      busy tourist season (Nov–Dec), open with: "Want to hang out with people from town
@@ -93,6 +104,17 @@ depends on them.
 - `planAhead`: 2–5 from the source's `planAhead`, favoring festivals, ticketed and
   multi-day events, things people need to book. Each gets a one-line `blurb`.
 - `announcements`: include the source's announcements if any; trim to what's current.
+- `giveBack`: volunteer and donation asks, shown as "Opportunities to give back"
+  right after the sections. **Ask the editor each week whether they have any** (when
+  you share the fetch summary); leave it out if not. Each item is
+  `{ title, body, url }`:
+  - `title`: one or two emoji, then a short name of the org and the ask —
+    "✨🚗 WRI Holiday Parking", "🎁🧒 NCW Toy Drive for Cascade School District".
+    Use the editor's wording for the name when they give one.
+  - `url`: the sign-up link (the title links there).
+  - `body`: 1–3 sentences — what it supports, when volunteers are needed, what they'd
+    do — ending with the action as a link: `[Sign up here](https://…)`, plus
+    `[Details](https://…)` when there's an info page. Use only what the editor gave you.
 - When an event repeats later (another date of the same class or show), say so in its
   blurb: "Can't make it? There's another one Sat, Jan 9."
 

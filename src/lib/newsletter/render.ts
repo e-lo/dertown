@@ -6,13 +6,14 @@
  * escapeHtml, including URLs in attributes.
  */
 import { readableTextOn } from '../color-contrast';
-import { COLORS, getSeasonForMonth, SEASON_PALETTES } from '../config';
+import { COLORS, getSeasonForMonth, type PaletteSlot, SEASON_PALETTES } from '../config';
 import { imageCdnUrl } from '../image';
 import {
   issueEntries,
   type IssueEntry,
   type IssueEvent,
   type IssueSection,
+  type NewsletterAnnouncement,
   type NewsletterIssue,
   type SnowReport,
 } from './types';
@@ -146,6 +147,7 @@ interface EmailTheme {
   highlight: string;
   muted: string;
   rule: string;
+  palette: Record<PaletteSlot, string>;
 }
 
 function themeFor(sendDate: string): EmailTheme {
@@ -158,11 +160,16 @@ function themeFor(sendDate: string): EmailTheme {
     highlight: colors.highlight,
     muted: COLORS.muted,
     rule: COLORS.border,
+    palette: colors,
   };
 }
 
-function sectionHeading(title: string, theme: EmailTheme): string {
-  return `<tr><td style="padding:28px 24px 8px;font-family:${FONT};font-size:13px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:${theme.hero};">${escapeHtml(title)}</td></tr>`;
+/** A full-width band in one of the season's colors, so sections stand apart from their events. */
+function sectionHeading(title: string, theme: EmailTheme, color: PaletteSlot = 'hero'): string {
+  const band = theme.palette[color];
+  return `<tr><td style="padding:32px 24px 8px;">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="padding:10px 14px;background:${band};border-radius:8px;font-family:${FONT};font-size:20px;line-height:1.3;font-weight:800;color:${readableTextOn(band)};">${escapeHtml(title)}</td></tr></table>
+</td></tr>`;
 }
 
 const ADD_TO_CALENDAR = 'Add to your calendar';
@@ -259,7 +266,7 @@ function snowReportRows(report: SnowReport, theme: EmailTheme): string {
   const note = report.note
     ? `<tr><td style="padding:6px 24px 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.muted};">${escapeHtml(report.note)}</td></tr>`
     : '';
-  return [sectionHeading(report.title, theme), lines, note].filter(Boolean).join('\n');
+  return [sectionHeading(report.title, theme, 'accent'), lines, note].filter(Boolean).join('\n');
 }
 
 function sectionRows(
@@ -272,7 +279,7 @@ function sectionRows(
     ? `<tr><td style="padding:0 24px 4px;font-family:${FONT};font-size:15px;line-height:1.55;color:${theme.ink};">${richHtml(section.intro, resolve, theme.hero)}</td></tr>`
     : '';
   return [
-    sectionHeading(section.title, theme),
+    sectionHeading(section.title, theme, section.color),
     intro,
     section.featured ? featuredCard(section.featured, siteUrl, theme) : '',
     // Only a written blurb: a description snippet would just repeat a game's title.
@@ -282,19 +289,41 @@ function sectionRows(
     .join('\n');
 }
 
-function announcementRows(issue: NewsletterIssue, theme: EmailTheme): string {
-  if (!issue.announcements?.length) return '';
+function noticeRows(
+  heading: { title: string; color: PaletteSlot },
+  notices: NewsletterAnnouncement[] | undefined,
+  theme: EmailTheme,
+  resolve: LinkResolver
+): string {
+  if (!notices?.length) return '';
   return (
-    sectionHeading('Announcements', theme) +
-    issue.announcements
+    sectionHeading(heading.title, theme, heading.color) +
+    notices
       .map(
         (a) => `<tr><td style="padding:6px 24px;">
 <p style="margin:0;font-family:${FONT};font-size:16px;font-weight:600;color:${theme.ink};">${a.url ? `<a href="${escapeHtml(a.url)}" style="color:${theme.hero};text-decoration:none;">${escapeHtml(a.title)}</a>` : escapeHtml(a.title)}</p>
-<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.ink};">${escapeHtml(a.body)}</p>
+<p style="margin:2px 0 0;font-family:${FONT};font-size:14px;line-height:1.5;color:${theme.ink};">${richHtml(a.body, resolve, theme.hero)}</p>
 </td></tr>`
       )
       .join('\n')
   );
+}
+
+function noticeText(
+  title: string,
+  notices: NewsletterAnnouncement[],
+  resolve: LinkResolver
+): string {
+  const items = notices.map((a) =>
+    [
+      `* ${a.title}`,
+      `  ${richText(a.body, resolve)}`,
+      a.url && !a.body.includes(a.url) ? `  ${a.url}` : null,
+    ]
+      .filter(Boolean)
+      .join('\n')
+  );
+  return `${title.toUpperCase()}\n\n${items.join('\n\n')}`;
 }
 
 export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string }): string {
@@ -334,11 +363,12 @@ export function renderNewsletter(issue: NewsletterIssue, opts: { siteUrl: string
 </td></tr>
 <tr><td style="padding:20px 24px 0;font-family:${FONT};font-size:16px;line-height:1.6;color:${theme.ink};">${richHtml(issue.intro, resolve, theme.hero)}</td></tr>
 ${issue.snowReport ? snowReportRows(issue.snowReport, theme) : ''}
-${issue.featured.length ? sectionHeading('Featured', theme) + featured : ''}
+${issue.featured.length ? sectionHeading('Featured', theme, 'sports') + featured : ''}
 ${sections}
+${noticeRows({ title: 'Opportunities to give back', color: 'accent' }, issue.giveBack, theme, resolve)}
 ${issue.thisWeek.length ? sectionHeading(thisWeekTitle, theme) + thisWeek : ''}
-${issue.planAhead.length ? sectionHeading('Plan ahead', theme) + planAhead : ''}
-${announcementRows(issue, theme)}
+${issue.planAhead.length ? sectionHeading('Plan ahead', theme, 'outdoors') + planAhead : ''}
+${noticeRows({ title: 'Announcements', color: 'ink' }, issue.announcements, theme, resolve)}
 <tr><td style="padding:28px 24px;font-family:${FONT};font-size:13px;line-height:1.6;color:${theme.muted};border-top:1px solid ${theme.rule};">
 <p style="margin:0 0 8px;">See every event at <a href="${escapeHtml(siteUrl)}" style="color:${theme.hero};">Der Town</a>. Details change — please confirm with the organizer.</p>
 <p style="margin:0;">You're getting this because you subscribed at dertown.org. <a href="${UNSUBSCRIBE_PLACEHOLDER}" style="color:${theme.muted};">Unsubscribe</a></p>
@@ -403,6 +433,9 @@ export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: st
         .join('\n\n')
     );
   }
+  if (issue.giveBack?.length) {
+    sections.push(noticeText('Opportunities to give back', issue.giveBack, resolve));
+  }
   if (issue.thisWeek.length) {
     const days = groupByDay(issue.thisWeek).map(
       ([date, entries]) =>
@@ -417,9 +450,7 @@ export function renderNewsletterText(issue: NewsletterIssue, opts: { siteUrl: st
     );
   }
   if (issue.announcements?.length) {
-    sections.push(
-      `ANNOUNCEMENTS\n\n${issue.announcements.map((a) => [`* ${a.title}`, `  ${a.body}`, a.url ? `  ${a.url}` : null].filter(Boolean).join('\n')).join('\n\n')}`
-    );
+    sections.push(noticeText('Announcements', issue.announcements, resolve));
   }
   sections.push(`See every event at Der Town: ${siteUrl}\nUnsubscribe: ${UNSUBSCRIBE_PLACEHOLDER}`);
   return `${sections.join('\n\n')}\n`;
