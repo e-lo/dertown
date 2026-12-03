@@ -21,7 +21,7 @@ tag_keywords:
     - family
     - children
     - youth
-    - camp
+    - 'camp(?! chairs?\b)' # a regex: "bring a camp chair" isn't a camp
     - storytime
     - story time
   nature:
@@ -309,3 +309,25 @@ sources:
     exclude:
       title_keywords:
         - 'medicare' # listed under Special Events, but it's by-appointment consulting
+
+  - id: 'colchuck-consignment'
+    name: 'Colchuck Consignment'
+    url: 'https://www.colchuckconsignment.com/events'
+    type: 'html'
+    geo_filter: null # in Cashmere, but included on purpose
+    default_organization: 'Colchuck Consignment'
+    default_location: 'Colchuck Consignment'
+    default_tag: 'recreation'
+    location_map:
+      '5653 Sunset Highway': 'Colchuck Consignment' # events saved without a venue name
+    exclude:
+      title_keywords:
+        # Shop notices posted to the events calendar
+        - 'repair intake'
+        - 'consignment begins'
+      title_patterns:
+        - '^spring break$'
+      location_keywords:
+        # Out of area. Not plain 'wenatchee', which would match Wenatchee River Institute
+        - 'mission ridge'
+        - 'wenatchee valley museum'

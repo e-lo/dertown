@@ -1,5 +1,6 @@
 import * as cheerio from 'cheerio';
 import type { AnyNode } from 'domhandler';
+import { extractColchuck } from './parse-colchuck';
 import type { ScrapedEvent } from './types';
 import type { SourceConfig } from './types';
 
@@ -21,6 +22,7 @@ const EXTRACTORS: Record<string, Extractor> = {
   'icicle-brewing': extractIcicleBrewing,
   'ski-leavenworth': extractSkiLeavenworth,
   wri: extractWRI,
+  'colchuck-consignment': extractColchuck,
   // leavenworth-org: uses iCal feed instead
 };
 
