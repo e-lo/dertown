@@ -270,7 +270,8 @@ sources:
     months_ahead: 3
     detail_description_selectors:
       - '.event-details__description'
-    detail_image_selector: 'og:image'
+    # Not og:image: WRI's og:image is the same site-wide photo on every event page
+    detail_image_selector: '.event-image img'
     detail_end_time_selector: '.event-time__end'
     detail_location_selector: '.event-meta__location'
     geo_filter: null
