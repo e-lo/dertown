@@ -3,6 +3,7 @@ import {
   findChildEligibilityError,
   isExistingParentRef,
   parseGroupSeriesRequest,
+  withSeriesSuffix,
   type ChildRow,
 } from '../group-series';
 
@@ -50,6 +51,19 @@ const NEW_PARENT_FIELDS = {
 function runTests(): boolean {
   console.log('🧪 Testing group-series\n');
   let allTestsPassed = true;
+
+  // --- withSeriesSuffix ---
+
+  allTestsPassed =
+    check('appends (series)', withSeriesSuffix('Book Sale'), 'Book Sale (series)') &&
+    allTestsPassed;
+
+  allTestsPassed =
+    check(
+      'does not double-append',
+      withSeriesSuffix('Book Sale (Series) '),
+      'Book Sale (Series)'
+    ) && allTestsPassed;
 
   // --- parseGroupSeriesRequest ---
 
@@ -144,7 +158,7 @@ function runTests(): boolean {
         request: {
           children: [{ id: ID_1, table: 'events_staged' }],
           parent: {
-            title: 'Book Sale',
+            title: 'Book Sale (series)',
             primary_tag_id: TAG,
             description: null,
             secondary_tag_id: null,

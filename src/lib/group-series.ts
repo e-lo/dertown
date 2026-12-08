@@ -77,6 +77,17 @@ function optionalUuid(value: unknown): string | null {
   return isUuid(value) ? value : null;
 }
 
+const SERIES_SUFFIX = ' (series)';
+
+/**
+ * A new parent shares its title and start date with the earliest child, which trips the
+ * unique title/date constraint when that child is approved. Suffixing keeps them distinct.
+ */
+export function withSeriesSuffix(title: string): string {
+  const trimmed = title.trim();
+  return trimmed.toLowerCase().endsWith(SERIES_SUFFIX) ? trimmed : `${trimmed}${SERIES_SUFFIX}`;
+}
+
 export function isExistingParentRef(parent: ParentSpec): parent is ExistingParentRef {
   return 'id' in parent;
 }
@@ -118,7 +129,7 @@ export function parseGroupSeriesRequest(body: unknown): ParseResult {
   }
 
   const fields: NewParentFields = {
-    title,
+    title: withSeriesSuffix(title),
     primary_tag_id: parent.primary_tag_id,
     description: optionalText(parent.description),
     secondary_tag_id: optionalUuid(parent.secondary_tag_id),

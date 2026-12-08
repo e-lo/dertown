@@ -981,6 +981,20 @@ const userEmail = session.user?.email || 'Admin';
     loadEventsToApprove();
   });
 
+  window.addEventListener('group-series:bulk-rejected', (event) => {
+    const { rejected, failed } = event.detail || { rejected: 0, failed: [] };
+    const summary = `Rejected ${rejected} event${rejected === 1 ? '' : 's'}.`;
+    if (failed.length > 0) {
+      showMessage(
+        `${summary} Failed to reject ${failed.length} (still selected): ${failed.join(', ')}`,
+        'error'
+      );
+    } else {
+      showMessage(summary, 'success');
+    }
+    loadEventsToApprove();
+  });
+
   /**
    * Loads and displays announcements that need approval (both staged and existing)
    */
@@ -1413,7 +1427,7 @@ const userEmail = session.user?.email || 'Admin';
                       ' data-group-title="' + escapeAttr(event.title) + '"' +
                       ' data-group-date="' + escapeAttr(event.start_date) + '"' +
                       ' data-group-parent="' + escapeAttr(hasParent ? event.parent_title : '') + '"' +
-                      ' aria-label="Select for grouping">') +
+                      ' aria-label="Select event">') +
                   '</td>'
                 : '') +
               '<td>' + (event.title || 'N/A') + titleBadge + calendarHiddenBadge + '</td>' +
