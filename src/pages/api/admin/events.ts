@@ -1,6 +1,8 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { withAdminAuth, jsonResponse, jsonError } from '@/lib/api-utils';
 import { findEventDuplicateHint } from '@/lib/event-duplicate';
+import { fetchDuplicateCandidates } from '@/lib/event-duplicate-candidates';
+import { fetchEventTitles } from '@/lib/event-titles';
 import { normalizeImageDisplayInput } from '@/lib/image-display';
 
 export const prerender = false;
@@ -53,27 +55,27 @@ export const GET = withAdminAuth(async ({ url, auth }) => {
     return jsonResponse({ events: data });
   }
 
-  const { data: approvedEvents, error: approvedError } = await supabaseAdmin
-    .from('events')
-    .select(
-      'id, title, start_date, start_time, location_id, organization_id, parent_event_id, source_id'
-    )
-    .eq('status', 'approved');
+  const { candidates, error: candidatesError } = await fetchDuplicateCandidates(supabaseAdmin, {
+    dates: data.map((e) => e.start_date),
+    includeReviewQueue: true,
+  });
 
-  if (approvedError) {
-    console.error('Error fetching approved events for duplicate hints:', approvedError);
+  if (candidatesError) {
+    console.error('Error fetching duplicate candidates:', candidatesError);
     return jsonResponse({ events: data });
   }
 
-  const parentTitles = new Map<string, string>();
-  for (const e of data) parentTitles.set(e.id, e.title);
-  for (const e of approvedEvents || []) {
-    if (!parentTitles.has(e.id)) parentTitles.set(e.id, e.title || '');
+  const parentTitles = new Map<string, string>(data.map((e) => [e.id, e.title]));
+  const missingParentIds = data
+    .map((e) => e.parent_event_id)
+    .filter((id): id is string => !!id && !parentTitles.has(id));
+  for (const [id, title] of await fetchEventTitles(supabaseAdmin, missingParentIds)) {
+    parentTitles.set(id, title);
   }
 
   const eventsWithDuplicateHints = data.map((event) => ({
     ...event,
-    likely_duplicate: findEventDuplicateHint(event, approvedEvents || []),
+    likely_duplicate: findEventDuplicateHint(event, candidates),
     parent_title: event.parent_event_id ? parentTitles.get(event.parent_event_id) || null : null,
   }));
 

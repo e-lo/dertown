@@ -1,15 +1,19 @@
 import { supabaseAdmin } from '@/lib/supabase';
 import { findEventDuplicateHint } from '../event-duplicate';
 import type { EventDuplicateHint } from '../event-duplicate';
+import { fetchDuplicateCandidates } from '../event-duplicate-candidates';
 import type { ScrapedEvent } from '../scraper/types';
 
 export async function checkDuplicate(event: ScrapedEvent): Promise<EventDuplicateHint | null> {
-  const { data: existingEvents } = await supabaseAdmin
-    .from('events')
-    .select('id, title, start_date, start_time, location_id, organization_id, source_id')
-    .not('status', 'eq', 'archived');
+  const { candidates, error } = await fetchDuplicateCandidates(supabaseAdmin, {
+    dates: [event.start_date],
+    includeReviewQueue: true,
+  });
 
-  if (!existingEvents || existingEvents.length === 0) return null;
+  if (error) {
+    console.error('Error fetching duplicate candidates:', error);
+    return null;
+  }
 
   return findEventDuplicateHint(
     {
@@ -18,6 +22,6 @@ export async function checkDuplicate(event: ScrapedEvent): Promise<EventDuplicat
       start_date: event.start_date,
       start_time: event.start_time ?? null,
     },
-    existingEvents
+    candidates
   );
 }

@@ -2,6 +2,8 @@ import { similarityScore } from './entity-matching';
 
 export const EVENT_LIKELY_DUPLICATE_THRESHOLD = 0.82;
 export const EVENT_POSSIBLE_DUPLICATE_THRESHOLD = 0.68;
+/** Events further apart than this are recurring instances, not duplicates. */
+export const EVENT_DUPLICATE_WINDOW_DAYS = 30;
 
 export interface EventDuplicateCandidate {
   id: string;
@@ -77,21 +79,22 @@ export function findEventDuplicateHint(
       continue;
     }
 
-    // Same source + different date = recurring event from same scraper, not a duplicate.
-    // The scraper's own dedup handles same-source matches.
+    // Same source + different date or start time = recurring event or separate sessions
+    // listed by the same scraper, not a duplicate. The scraper's own dedup handles
+    // same-source matches.
     if (
       event.source_id &&
       candidate.source_id &&
       event.source_id === candidate.source_id &&
-      event.start_date !== candidate.start_date
+      (event.start_date !== candidate.start_date ||
+        (event.start_time && candidate.start_time && event.start_time !== candidate.start_time))
     ) {
       continue;
     }
 
-    // Only consider candidates within 30 days — same title in a different
-    // season/year is not a duplicate, it's a recurring event.
+    // Same title in a different season/year is a recurring event, not a duplicate.
     const dayDelta = dateDistanceDays(event.start_date, candidate.start_date);
-    if (dayDelta !== null && dayDelta > 30) continue;
+    if (dayDelta !== null && dayDelta > EVENT_DUPLICATE_WINDOW_DAYS) continue;
 
     const score = eventDuplicateScore(event, candidate);
     if (!best || score > best.score) {
