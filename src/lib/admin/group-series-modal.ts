@@ -6,7 +6,11 @@
  * and dispatches `group-series:queue-rendered` on document after each render.
  * This module keeps the selection, renders the selection bar into #group-series-bar,
  * and drives #groupSeriesModal. On success it dispatches `group-series:done` on window.
+ * The bar's "Reject selected" rejects every selected row and dispatches
+ * `group-series:bulk-rejected` on window with { rejected, failed }.
  */
+
+import { withSeriesSuffix } from '../group-series';
 
 type ChildTable = 'events' | 'events_staged';
 
@@ -93,9 +97,65 @@ function renderBar(): void {
   bar.innerHTML =
     `<span>${count} selected</span>` +
     '<button type="button" id="groupSeriesOpen" class="btn-save" style="margin-left:0.75rem;">Group as series</button>' +
+    '<button type="button" id="groupSeriesReject" class="btn-save" style="margin-left:0.5rem;background:var(--palette-fandango);">Reject selected</button>' +
     '<button type="button" id="groupSeriesClear" class="btn-cancel" style="margin-left:0.5rem;">Clear</button>';
   byId('groupSeriesOpen').addEventListener('click', openModal);
+  byId('groupSeriesReject').addEventListener('click', rejectSelected);
   byId('groupSeriesClear').addEventListener('click', clearSelection);
+}
+
+const REJECT_ENDPOINTS: Record<ChildTable, string> = {
+  events_staged: '/api/admin/events-staged/reject',
+  events: '/api/admin/events/reject',
+};
+
+async function rejectOne(child: SelectedChild, reason: string | null): Promise<number> {
+  const res = await fetch(REJECT_ENDPOINTS[child.table], {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    credentials: 'include',
+    body: JSON.stringify({ eventId: child.id, reason }),
+  });
+  return res.status;
+}
+
+async function rejectSelected(): Promise<void> {
+  const children = [...selection.values()];
+  const count = children.length;
+  if (!window.confirm(`Reject ${count} selected event${count === 1 ? '' : 's'}?`)) return;
+  const reason = window.prompt('Reason for rejection (optional):');
+  if (reason === null) return;
+
+  const button = byId<HTMLButtonElement>('groupSeriesReject');
+  button.disabled = true;
+  button.textContent = 'Rejecting…';
+
+  let rejected = 0;
+  const failed: string[] = [];
+  for (const child of children) {
+    try {
+      const status = await rejectOne(child, reason.trim() || null);
+      if (status === 401) {
+        const here = encodeURIComponent(window.location.pathname + window.location.search);
+        window.location.href = `/login?redirect=${here}`;
+        return;
+      }
+      if (status >= 200 && status < 300) {
+        rejected++;
+        selection.delete(keyFor(child.table, child.id));
+      } else {
+        failed.push(child.title);
+      }
+    } catch (error) {
+      console.error(`[group-series] failed to reject ${child.table} ${child.id}:`, error);
+      failed.push(child.title);
+    }
+  }
+
+  renderBar();
+  window.dispatchEvent(
+    new CustomEvent('group-series:bulk-rejected', { detail: { rejected, failed } })
+  );
 }
 
 function clearSelection(): void {
@@ -277,7 +337,7 @@ function ensureKnown(items: NamedRef[], id: string | null | undefined, name: str
 async function prefillFromEarliest(data: ReferenceData): Promise<void> {
   const first = earliestSelected();
   if (!first) return;
-  byId<HTMLInputElement>('groupSeriesTitle').value = first.title;
+  byId<HTMLInputElement>('groupSeriesTitle').value = withSeriesSuffix(first.title);
   let details: QueueEventDetails = {};
   try {
     details = await fetchQueueEventDetails(first);
