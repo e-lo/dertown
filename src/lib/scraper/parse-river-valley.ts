@@ -155,6 +155,7 @@ function cellBlocks($: cheerio.CheerioAPI, cell: AnyNode): string[] {
       $(el).find('br').replaceWith('\n');
       return $(el)
         .text()
+        .replace(/\u200b/g, '')
         .replace(/\u00a0/g, ' ')
         .split('\n')
         .map((line) => line.replace(/\s+/g, ' ').trim())
@@ -236,7 +237,7 @@ function buildEvent(
     // Everything here is in the one building. Left null, the matcher would
     // infer a venue from the text ("Virtually anyone..." → the Virtual location).
     location_name: source.default_location ?? null,
-    cost: parseCost(detail?.body),
+    cost: parseCost(detail?.body) ?? parseCost(detail?.heading),
     registration_required: null,
     registration_url: detail?.signUpUrl ?? null,
     website: source.url,
@@ -244,19 +245,25 @@ function buildEvent(
   };
 }
 
-/** "Tuesday November 24\n6:30 - 8:30 pm\nOpen Mic" — a one-off that may not be in the grid. */
+/**
+ * A one-off that may not be in the grid, headed either
+ * "Tuesday November 24\n6:30 - 8:30 pm\nOpen Mic" or
+ * "Holiday Meal\nDec. 16, 2 pm\nFree!".
+ */
 function parseDatedDetail(
   detail: DetailBlock,
   now: Date
 ): { date: string; timeText: string; title: string } | null {
-  const [dateLine, timeText, title] = detail.heading.split('\n');
-  const m = dateLine.match(/^[A-Za-z]+\.?,?\s+([A-Za-z]+)\.?\s+(\d{1,2})$/);
+  const [first, second, third] = detail.heading.split('\n');
+  const titleFirst = second?.match(/^([A-Za-z]+)\.?\s+(\d{1,2}),\s*(\d.*)$/);
+  const m = titleFirst ?? first.match(/^[A-Za-z]+\.?,?\s+([A-Za-z]+)\.?\s+(\d{1,2})$/);
+  const title = titleFirst ? first : third;
   if (!m || !title) return null;
   const month = monthIndex(m[1]);
   if (month === undefined) return null;
   return {
     date: isoDate(inferYear(month, now), month, Number(m[2])),
-    timeText,
+    timeText: titleFirst ? titleFirst[3] : second,
     title: cleanTitle(title),
   };
 }
