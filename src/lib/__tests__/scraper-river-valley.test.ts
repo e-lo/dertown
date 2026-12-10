@@ -118,6 +118,21 @@ assert.equal(resolveCalendarDate('Someday', week8), null);
   assert.deepEqual(parseRiverValleyEvents(html, source, NOW), []);
 }
 
+// Wix leaves invisible zero-width spaces behind; they aren't calendar rows.
+{
+  const html = page(
+    week(
+      'item1',
+      'November 8 - 14',
+      ['Fri 11/13'],
+      ['9:30 am', '\u200b'],
+      ['NIA\u200b *Special Event*']
+    )
+  );
+  const [nia] = parseRiverValleyEvents(html, source, NOW);
+  assert.equal(nia?.title, 'NIA');
+}
+
 // A dated detail block missing from the grid still becomes an event; one
 // already in the grid doesn't double up.
 {
@@ -137,6 +152,24 @@ assert.equal(resolveCalendarDate('Someday', week8), null);
   assert.equal(events[1].start_date, '2026-11-24');
   assert.equal(events[1].start_time, '18:30');
   assert.equal(events[1].end_time, '20:30');
+}
+
+// Special-event headings also come title first, with the cost under the date.
+{
+  const html = page(
+    week('item1', 'December 6 - 12', ['Tues 12/8'], ['10 am'], ['Tai Chi']),
+    SPECIAL_SECTION,
+    detail('item-a', 'Make an Ornament\nDec. 9, 12:45 pm\n$3 per ornament', 'Materials supplied.'),
+    detail('item-b', 'Holiday Meal\nDec. 16, 2  pm\nFree!', 'Please join us.')
+  );
+  const events = parseRiverValleyEvents(html, source, new Date(Date.UTC(2026, 11, 2)));
+  assert.deepEqual(
+    events.map((event) => [event.title, event.start_date, event.start_time, event.cost]),
+    [
+      ['Make an Ornament', '2026-12-09', '12:45', '$3 per ornament'],
+      ['Holiday Meal', '2026-12-16', '14:00', 'Free'],
+    ]
+  );
 }
 
 // The Movie Night grid row takes its text from the page's "Film Night" block.
