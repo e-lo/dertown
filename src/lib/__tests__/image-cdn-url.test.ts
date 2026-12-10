@@ -5,7 +5,7 @@
  * that width but keeps the source height, so a 5472×3648 photo came back as a
  * 640×3648 sliver and every view zoomed into the middle of it.
  */
-import { imageCdnUrl } from '../image';
+import { IMAGE_FALLBACK_SCRIPT, imageCdnUrl } from '../image';
 
 let failures = 0;
 function check(name: string, actual: unknown, expected: unknown) {
@@ -46,6 +46,17 @@ check(
 );
 check('quality override', params(imageCdnUrl(SRC, { width: 40, quality: 40 })).q, '40');
 check('path', imageCdnUrl(SRC, { width: 640 }).startsWith('/.netlify/images?'), true);
+
+// The inline onerror handler, run against a stand-in for the <img>.
+const container = { style: { display: '' } };
+const img = { src: '/resized', dataset: { fallback: SRC } as { fallback?: string } };
+const fail = () =>
+  new Function(IMAGE_FALLBACK_SCRIPT).call(Object.assign(img, { parentElement: container }));
+
+fail();
+check('resize fails: loads the original', [img.src, container.style.display], [SRC, '']);
+fail();
+check('original also fails: hides the image block', container.style.display, 'none');
 
 console.log(failures === 0 ? '\nAll image CDN URL tests passed' : `\n${failures} failing`);
 process.exit(failures === 0 ? 0 : 1);
