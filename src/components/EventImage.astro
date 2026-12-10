@@ -4,7 +4,7 @@
  * (e.g. aspect-ratio); this component decides how the image fills it.
  */
 import '../styles/event-image.css';
-import { optimizedImageUrl } from '../lib/image';
+import { IMAGE_FALLBACK_SCRIPT, optimizedImageUrl } from '../lib/image';
 import { CROP_TOLERANCE, type ResolvedFraming } from '../lib/image-display';
 
 interface Props {
@@ -54,6 +54,8 @@ const measureScript =
       <img
         class="event-image__backdrop"
         src={backdropSrc}
+        data-fallback={rawSrc}
+        onerror={IMAGE_FALLBACK_SCRIPT}
         alt=""
         aria-hidden="true"
         loading="lazy"
@@ -64,11 +66,12 @@ const measureScript =
   <img
     class="event-image__main"
     src={src}
+    data-fallback={rawSrc}
     alt={alt}
     loading={loading}
     decoding="async"
     style={`object-position: ${objectPosition}`}
     onload={measureScript}
-    onerror="this.parentElement.style.display='none'"
+    onerror={IMAGE_FALLBACK_SCRIPT}
   />
 </div>

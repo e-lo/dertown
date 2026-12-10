@@ -33,3 +33,12 @@ export function optimizedImageUrl(src: string, opts: ImageCdnOptions = { width: 
   if (import.meta.env.DEV) return src;
   return imageCdnUrl(src, opts);
 }
+
+/**
+ * Inline `onerror` for a resized <img> carrying `data-fallback`: the CDN can
+ * time out fetching a remote image, so try the original once before hiding the
+ * image block.
+ */
+export const IMAGE_FALLBACK_SCRIPT =
+  `if(this.dataset.fallback){this.src=this.dataset.fallback;delete this.dataset.fallback}` +
+  `else{this.parentElement.style.display='none'}`;
