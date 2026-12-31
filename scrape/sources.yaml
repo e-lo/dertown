@@ -101,11 +101,10 @@ sources:
     default_tag: 'arts-culture'
     exclude:
       title_keywords:
-        - ' camp' # "Summer Strings Camp", "Art & Mindful Movement Camp"
         - 'group lessons' # "Beginning Guitar - Group Lessons"
         - 'intro to mixing'
       title_patterns:
-        - '^intro to ' # "Intro to ..." multi-session classes
+        - '\bcamps?\b' # "Summer Strings Camp", "Art & Mindful Movement Camp"
     series_parent_rules:
       - title_keywords: ['story time']
         parent_title: 'Storybook Theater'

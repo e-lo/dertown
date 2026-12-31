@@ -42,7 +42,7 @@ const EXTRACTORS: Record<string, Extractor> = {
 function extractIcicleCreek(html: string, source: SourceConfig): ScrapedEvent[] {
   const $ = cheerio.load(html);
   const events: ScrapedEvent[] = [];
-  const currentYear = new Date().getFullYear();
+  const now = new Date();
 
   $('div.event-container').each((_i, container) => {
     const el = $(container);
@@ -62,12 +62,12 @@ function extractIcicleCreek(html: string, source: SourceConfig): ScrapedEvent[] 
       .filter(Boolean);
 
     const parsedEntries = dateTimeTexts
-      .map((text) => parseIcicleDateTime(text, currentYear))
+      .map((text) => parseIcicleDateTime(text, now))
       .filter((entry) => !!entry.startDate);
 
     if (parsedEntries.length === 0) {
       const fallbackDateTimeText = el.find('.event-datetime').text().replace(/\s+/g, ' ').trim();
-      const fallbackParsed = parseIcicleDateTime(fallbackDateTimeText, currentYear);
+      const fallbackParsed = parseIcicleDateTime(fallbackDateTimeText, now);
       if (fallbackParsed.startDate) parsedEntries.push(fallbackParsed);
     }
 
@@ -144,7 +144,7 @@ function extractIcicleBrewing(html: string, source: SourceConfig): ScrapedEvent[
   const $ = cheerio.load(html);
   const events: ScrapedEvent[] = [];
   const seenWebsites = new Set<string>();
-  const fallbackYear = new Date().getFullYear();
+  const now = new Date();
 
   const pushEventFromContainer = (container: cheerio.Cheerio<AnyNode>) => {
     const detailLinks = container
@@ -171,7 +171,7 @@ function extractIcicleBrewing(html: string, source: SourceConfig): ScrapedEvent[
 
     const blockText = container.text().replace(/\s+/g, ' ').trim();
     const dateFromDatetime = extractDateFromDatetime(container);
-    const parsedTextDate = parseIcicleBrewingTextDate(blockText, fallbackYear);
+    const parsedTextDate = parseIcicleBrewingTextDate(blockText, now);
     const startDate = dateFromDatetime || parsedTextDate;
     if (!startDate) return;
 
@@ -242,10 +242,19 @@ function extractIcicleBrewing(html: string, source: SourceConfig): ScrapedEvent[
   return events;
 }
 
+/** How far back a yearless date on an upcoming-events listing may fall before it means next year. */
+const LISTING_LOOKBACK_DAYS = 60;
+
+function upcomingYear(month: number, day: number, now: Date): number {
+  const year = now.getFullYear();
+  const daysAgo = (now.getTime() - new Date(year, month, day).getTime()) / 86_400_000;
+  return daysAgo > LISTING_LOOKBACK_DAYS ? year + 1 : year;
+}
+
 /** Parse Icicle Creek date/time strings like "Mar 16 6:30pm", "Mar 16-17", "Mar 16" */
 function parseIcicleDateTime(
   text: string,
-  year: number
+  now: Date
 ): {
   startDate: string | null;
   endDate: string | null;
@@ -280,6 +289,7 @@ function parseIcicleDateTime(
   const endDay = match[3] ? parseInt(match[3]) : null;
   const timeStr = match[4]?.trim() || null;
 
+  const year = upcomingYear(month, startDay, now);
   const startDate = new Date(year, month, startDay);
   const startDateStr = startDate.toISOString().split('T')[0];
 
@@ -526,7 +536,7 @@ function extractDateFromDatetime(container: cheerio.Cheerio<AnyNode>): string | 
   return null;
 }
 
-function parseIcicleBrewingTextDate(text: string, fallbackYear: number): string | null {
+function parseIcicleBrewingTextDate(text: string, now: Date): string | null {
   const monthNames: Record<string, number> = {
     january: 0,
     jan: 0,
@@ -558,7 +568,7 @@ function parseIcicleBrewingTextDate(text: string, fallbackYear: number): string 
   if (dayMonth) {
     const day = parseInt(dayMonth[1], 10);
     const month = monthNames[dayMonth[2].toLowerCase()];
-    const year = dayMonth[3] ? parseInt(dayMonth[3], 10) : fallbackYear;
+    const year = dayMonth[3] ? parseInt(dayMonth[3], 10) : upcomingYear(month, day, now);
     if (month !== undefined && !isNaN(day) && !isNaN(year)) {
       return new Date(year, month, day).toISOString().split('T')[0];
     }
@@ -568,7 +578,7 @@ function parseIcicleBrewingTextDate(text: string, fallbackYear: number): string 
   if (monthDay) {
     const month = monthNames[monthDay[1].toLowerCase()];
     const day = parseInt(monthDay[2], 10);
-    const year = monthDay[3] ? parseInt(monthDay[3], 10) : fallbackYear;
+    const year = monthDay[3] ? parseInt(monthDay[3], 10) : upcomingYear(month, day, now);
     if (month !== undefined && !isNaN(day) && !isNaN(year)) {
       return new Date(year, month, day).toISOString().split('T')[0];
     }
